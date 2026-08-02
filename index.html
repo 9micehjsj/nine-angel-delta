@@ -3,81 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DownLand — Приватный сервер Minecraft</title>
+    <title>DownLand — Сервер Minecraft с модом Create</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛏️</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
 </head>
 <body>
     <!-- ШАПКА -->
     <header>
         <div class="container">
             <div class="logo">
-                <span class="server-version">26.1.2 · Java Edition</span>
-                <h1>DownLand</h1>
-                <p class="subtitle">Уникальный сервер с модом <strong>Create</strong>. Механизмы, заводы и уютное комьюнити.</p>
+                <span class="server-version">1.21.1 · Java · NeoForge</span>
+                <h1>⚙️ DownLand</h1>
+                <p class="subtitle">Сервер с модом <strong>Create</strong>. Механизмы, заводы и инженерное комьюнити.</p>
             </div>
             <div class="server-status">
                 <div class="ip-block">
-                    <span class="ip-label">Адрес сервера</span>
-                    <span class="ip-address">play.downland.pro</span>
+                    <span class="ip-label">🔗 Адрес сервера</span>
+                    <span class="ip-address">safecorps.ru:25565</span>
                 </div>
-                <div class="online-block">
-                    <span class="online-label">Сейчас онлайн</span>
-                    <span class="online-count" id="online-count">0</span>
-                    <span class="online-max">/ 500</span>
+                <div class="discord-block">
+                    <a href="https://discord.gg/AbBSFhUCxW" target="_blank" class="discord-link">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="white">
+                            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .079.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                        </svg>
+                        <span>Присоединяйся в Discord</span>
+                    </a>
                 </div>
             </div>
         </div>
     </header>
-
-    <!-- СТАТИСТИКА -->
-    <section class="stats">
-        <div class="container">
-            <div class="stat-item">
-                <span class="stat-number" id="stat-players">0</span>
-                <span class="stat-label">игроков</span>
-            </div>
-            <div class="stat-item">
-                <span class="stat-number" id="stat-peak">0</span>
-                <span class="stat-label">пик онлайна</span>
-            </div>
-            <div class="stat-item">
-                <span class="stat-number" id="stat-uptime">99.9%</span>
-                <span class="stat-label">аптайм</span>
-            </div>
-            <div class="stat-item">
-                <span class="stat-number" id="stat-year">2025</span>
-                <span class="stat-label">год запуска</span>
-            </div>
-        </div>
-    </section>
-
-    <!-- КАК ПОПАСТЬ -->
-    <section class="how-to-join">
-        <div class="container">
-            <h2>Как попасть на DownLand</h2>
-            <div class="steps">
-                <div class="step">
-                    <span class="step-number">1</span>
-                    <h3>Авторизуйся</h3>
-                    <p>Профиль на сайте связывает тебя с Discord и открывает заявки.</p>
-                    <a href="#" class="btn btn-primary">Перейти к проходке</a>
-                </div>
-                <div class="step">
-                    <span class="step-number">2</span>
-                    <h3>Получи доступ</h3>
-                    <p>Оформи проходку на сайте или подай заявку в Discord, когда набор открыт.</p>
-                    <a href="#" class="btn btn-secondary">Смотреть заявки</a>
-                </div>
-                <div class="step">
-                    <span class="step-number">3</span>
-                    <h3>Заходи в игру</h3>
-                    <p>Добавь сервер <strong>play.downland.pro</strong> в Minecraft 26.1.2 и начинай.</p>
-                    <a href="#" class="btn btn-secondary">Стартовый гайд</a>
-                </div>
-            </div>
-        </div>
-    </section>
 
     <!-- ОСОБЕННОСТИ -->
     <section class="features">
@@ -85,41 +39,20 @@
             <h2>Больше, чем просто сервер</h2>
             <div class="features-grid">
                 <div class="feature-card">
-                    <h3>Механизмы и заводы</h3>
+                    <h3>⚙️ Механизмы Create</h3>
                     <p>Полный мод Create: поезда, шестерёнки, автоматические фермы и огромные механизмы.</p>
                 </div>
                 <div class="feature-card">
-                    <h3>Общины</h3>
+                    <h3>🏗️ Общины</h3>
                     <p>Объединения игроков со своей территорией, страницей и хрониками. Вступи или создай своё.</p>
                 </div>
                 <div class="feature-card">
-                    <h3>Стабильность</h3>
+                    <h3>🚀 Стабильность</h3>
                     <p>Мощный сервер без лагов, 99.9% аптайм. Играй в любое время.</p>
                 </div>
                 <div class="feature-card">
-                    <h3>Экономика Create</h3>
+                    <h3>💰 Экономика</h3>
                     <p>Обменивайся ресурсами, продавай механизмы и участвуй в развитии экономики.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ОТЗЫВЫ -->
-    <section class="reviews">
-        <div class="container">
-            <h2>Что говорят игроки</h2>
-            <div class="reviews-grid">
-                <div class="review-card">
-                    <p>"Лучший сервер с Create! Механизмы работают как часы, а комьюнити — душевное."</p>
-                    <span class="review-author">— Инженер_42</span>
-                </div>
-                <div class="review-card">
-                    <p>"Обожаю строить поезда и заводы. Администрация всегда помогает, если что-то ломается."</p>
-                    <span class="review-author">— Механик_228</span>
-                </div>
-                <div class="review-card">
-                    <p>"Сначала боялся сложности модов, но быстро втянулся. Лучший сервер для инженеров!"</p>
-                    <span class="review-author">— Новичок_С_Крейтом</span>
                 </div>
             </div>
         </div>
@@ -128,8 +61,8 @@
     <!-- ПОДВАЛ -->
     <footer>
         <div class="container">
-            <p>DownLand — Сервер с модом Create | 2025</p>
-            <p>Присоединяйся к сообществу в <a href="#">Discord</a></p>
+            <p>DownLand — Сервер с модом Create | 2026</p>
+            <p>Присоединяйся к сообществу в <a href="https://discord.gg/AbBSFhUCxW" target="_blank">Discord</a></p>
         </div>
     </footer>
 
