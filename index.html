@@ -1527,12 +1527,95 @@ body[data-server="delta"] .hero-photo img{filter:hue-rotate(22deg) saturate(1.12
 .audio-search a{display:flex;align-items:center;padding:0 13px;border:1px solid var(--acid);color:var(--acid2);font:900 9px Manrope,sans-serif;letter-spacing:.1em;white-space:nowrap}
 @media(max-width:600px){.audio-fab{right:12px;bottom:12px;padding:12px 14px}.audio-shade{padding:8px}.audio-window{max-height:94dvh}.audio-top{padding:16px}.audio-tabs{padding:12px 16px 8px}.audio-artist{padding:0 16px 16px}.audio-embed{height:390px}.audio-artist-head{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.audio-shade,.audio-window,.audio-fab{transition:none!important}.audio-fab .audio-bars i{animation:none!important}}
+
+/* NINEVERSE DESIGN PASS — editorial hierarchy, depth and interaction */
+:root{--n9-ease:cubic-bezier(.16,1,.3,1)}
+body{background-color:var(--bg);color:var(--white)}
+header{height:82px;padding-inline:clamp(0px,2vw,18px);border-bottom-color:color-mix(in srgb,var(--acid) 26%,transparent);background:linear-gradient(180deg,#070a10ed,#070a10c9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.logo{font-family:Unbounded,Manrope,sans-serif;font-size:18px;letter-spacing:-.07em}
+.logo b{color:var(--acid);text-shadow:0 0 24px color-mix(in srgb,var(--acid) 45%,transparent)}
+nav{gap:clamp(14px,2.7vw,32px);font-size:10px;letter-spacing:.16em}
+nav a{position:relative;padding:12px 0}
+nav a:after{content:"";position:absolute;left:0;right:100%;bottom:3px;height:1px;background:var(--acid);box-shadow:0 0 12px var(--acid);transition:right .35s var(--n9-ease)}
+nav a:hover:after{right:0}
+.hero{min-height:min(790px,calc(100svh - 82px));padding-top:clamp(65px,9vw,116px);padding-bottom:clamp(70px,8vw,110px);gap:clamp(34px,6vw,82px);align-items:center}
+.hero>div:first-child{max-width:610px}
+.hero h1{font-family:Unbounded,Manrope,sans-serif;font-size:clamp(48px,7.6vw,100px);line-height:.99;letter-spacing:-.095em;margin:28px 0 22px}
+.hero h1 span{background:linear-gradient(105deg,var(--acid) 0%,var(--acid2) 45%,#fff 58%,var(--acid) 100%);background-size:230% auto;background-clip:text;-webkit-background-clip:text;color:transparent}
+.hero .lead{max-width:510px;color:#b5bdcc;font-size:clamp(14px,1.35vw,16px);line-height:1.85}
+.event-date{display:inline-flex;flex-direction:column;gap:7px;padding:12px 15px;border:1px solid color-mix(in srgb,var(--acid) 35%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--acid) 10%,transparent),#ffffff03);box-shadow:inset 3px 0 0 var(--acid)}
+.event-date span,.event-date strong{font-size:9px;letter-spacing:.13em}
+.event-date span{color:var(--acid)}
+.hero-photo{width:clamp(220px,32vw,390px)!important;max-width:390px!important;border-radius:12px;isolation:isolate;box-shadow:0 30px 100px #000b,0 0 65px color-mix(in srgb,var(--acid) 18%,transparent)}
+.hero-photo:before{inset:-16px!important;border:1px solid color-mix(in srgb,var(--acid) 32%,transparent);border-radius:16px;filter:blur(20px)}
+.hero-photo img{border-radius:12px;display:block}
+.btn{min-height:48px;padding:0 21px;font-size:10px;letter-spacing:.14em}
+.btn.primary{background:var(--acid);color:#070910;box-shadow:0 8px 28px color-mix(in srgb,var(--acid) 22%,transparent)}
+.btn.secondary{border:1px solid color-mix(in srgb,var(--acid) 40%,transparent);background:#ffffff06}
+.section{padding-top:clamp(68px,8vw,104px);padding-bottom:clamp(68px,8vw,104px)}
+.section-head h2,.section h2{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.07em}
+.live-panel,.ticket,.merch-card,.faq-item{border-color:color-mix(in srgb,var(--acid) 24%,transparent)!important;background-color:color-mix(in srgb,var(--surface) 88%,#0a0e17)!important}
+.live-panel,.ticket{box-shadow:0 24px 70px #0006}
+.merch-card{overflow:hidden}
+.merch-card:hover,.live-panel:hover,.ticket:hover{border-color:var(--acid)!important;box-shadow:0 28px 90px #000a,0 0 38px color-mix(in srgb,var(--acid) 13%,transparent)!important}
+.faq-item{padding:20px 22px!important;transition:background .25s,border-color .25s,transform .25s}
+.faq-item:hover{background:color-mix(in srgb,var(--acid) 7%,var(--surface))!important;transform:translateX(4px)}
+footer{padding:32px 0!important;border-top:1px solid color-mix(in srgb,var(--acid) 30%,transparent)!important;background:linear-gradient(180deg,#080b12,#05070c)!important}
+footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.signal-section{position:relative;padding:clamp(38px,6vw,72px);margin-top:22px;margin-bottom:clamp(40px,7vw,90px);overflow:hidden;border:1px solid color-mix(in srgb,var(--acid) 34%,transparent);background:radial-gradient(ellipse at 92% 0%,color-mix(in srgb,var(--acid) 15%,transparent),transparent 42%),linear-gradient(145deg,#111927ed,#080c14f5 70%);box-shadow:0 35px 100px #0006}
+.signal-section:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(color-mix(in srgb,var(--acid) 13%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--acid) 13%,transparent) 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(120deg,black,transparent 80%)}
+.signal-head,.signal-intro,.signal-grid,.signal-footer{position:relative;z-index:1}
+.signal-head,.signal-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.signal-kicker,.signal-code,.signal-overline,.signal-number,.signal-footer>span,.signal-footer>a{font:900 9px Manrope,sans-serif;letter-spacing:.18em}
+.signal-kicker{display:flex;align-items:center;gap:9px;color:var(--acid)}
+.signal-kicker i{width:7px;height:7px;border-radius:50%;background:var(--acid);box-shadow:0 0 15px var(--acid);animation:signalBlink 1.5s ease-in-out infinite}
+.signal-code{color:#738198}
+.signal-intro{display:grid;grid-template-columns:1fr minmax(230px,.58fr);align-items:end;gap:35px;margin:54px 0 40px}
+.signal-overline{color:var(--acid);margin:0 0 13px}
+.signal-intro h2{margin:0;font:900 clamp(34px,5.5vw,68px)/1.02 Unbounded,Manrope,sans-serif;letter-spacing:-.09em}
+.signal-intro h2 em{font-style:normal;color:var(--acid)}
+.signal-copy{max-width:390px;margin:0 0 5px;color:#aab5c6;font:500 13px/1.9 Manrope,sans-serif}
+.signal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.signal-card{position:relative;min-height:230px;padding:22px;border:1px solid #ffffff17;background:linear-gradient(145deg,#ffffff08,#ffffff02);overflow:hidden;transition:transform .35s var(--n9-ease),border-color .3s,background .3s}
+.signal-card:hover{transform:translateY(-7px);border-color:color-mix(in srgb,var(--acid) 65%,transparent);background:color-mix(in srgb,var(--acid) 7%,#0b111c)}
+.signal-number{color:var(--acid)}
+.signal-glyph{margin:20px 0 12px;color:var(--acid);font:300 35px/1 Manrope,sans-serif;text-shadow:0 0 24px color-mix(in srgb,var(--acid) 55%,transparent)}
+.signal-card h3{margin:0 0 9px;font:900 12px Unbounded,Manrope,sans-serif;letter-spacing:-.02em}
+.signal-card p{max-width:300px;margin:0;color:#929eb1;font:500 11px/1.8 Manrope,sans-serif}
+.signal-line{position:absolute;left:22px;right:22px;bottom:0;height:2px;background:linear-gradient(90deg,var(--acid),transparent);transform:scaleX(.25);transform-origin:left;transition:transform .5s}
+.signal-card:hover .signal-line{transform:scaleX(1)}
+.signal-footer{margin-top:28px;padding-top:22px;border-top:1px solid #ffffff1a}
+.signal-footer>span{color:#77859a}.signal-footer strong{color:#fff;font:900 12px Unbounded,Manrope,sans-serif;letter-spacing:.05em}
+.signal-footer>a{padding:12px 15px;border:1px solid var(--acid);color:var(--acid2);transition:background .2s,color .2s}
+.signal-footer>a:hover{background:var(--acid);color:#080a10}
+.signal-wave{height:23px;display:flex;align-items:center;gap:3px;margin-left:auto;margin-right:10px}
+.signal-wave i{display:block;width:2px;height:var(--h,9px);background:var(--acid);opacity:.7;animation:signalWave .8s ease-in-out infinite alternate}
+.signal-wave i:nth-child(3n){animation-delay:-.5s}.signal-wave i:nth-child(2n){animation-delay:-.25s}
+@keyframes signalWave{to{height:3px;opacity:.35}}@keyframes signalBlink{50%{opacity:.35;box-shadow:0 0 3px var(--acid)}}
+.n9-progress{position:fixed;z-index:160;top:0;left:0;width:100%;height:2px;pointer-events:none;background:#ffffff0b}
+.n9-progress i{display:block;width:0;height:100%;background:var(--acid);box-shadow:0 0 14px var(--acid)}
+.n9-top{position:fixed;z-index:100;left:22px;bottom:22px;width:42px;height:42px;border:1px solid color-mix(in srgb,var(--acid) 55%,transparent);background:#080d16dd;color:var(--acid2);font:900 10px Manrope,sans-serif;letter-spacing:.1em;opacity:0;visibility:hidden;transform:translateY(8px);transition:.25s;cursor:pointer;backdrop-filter:blur(10px)}
+.n9-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
+@media(max-width:760px){header{height:68px}.hero{min-height:auto;grid-template-columns:1fr!important;padding-top:55px;gap:38px}.hero>div:first-child{max-width:100%}.hero-photo{width:min(72vw,330px)!important;justify-self:center}.signal-section{padding:26px 20px}.signal-intro{grid-template-columns:1fr;gap:15px;margin:35px 0 25px}.signal-grid{grid-template-columns:1fr}.signal-card{min-height:0;padding:19px}.signal-glyph{margin:13px 0 8px}.signal-footer{align-items:flex-start}.signal-wave{display:none}.n9-top{left:12px;bottom:12px}}
+@media(prefers-reduced-motion:reduce){.signal-kicker i,.signal-wave i{animation:none!important}.signal-card,.n9-top{transition:none!important}}
 </style></head>
 <body data-server="delta">
 
 <header class="wrap"><a class="logo" href="#">NINE <b>ANGEL</b></a><nav><a href="#live">LIVE</a><a href="#merch">МЕРЧ</a><a href="#tickets">БИЛЕТЫ</a><a href="#faq">FAQ</a></nav></header>
 <main>
 <section class="hero wrap"><div><div class="event-date"><span>БЛИЖАЙШИЕ ВЫХОДНЫЕ</span><strong>СУББОТА · 12 ДЕКАБРЯ <i>—</i> ВОСКРЕСЕНЬЕ · 13 ДЕКАБРЯ 2026</strong></div><div class="eyebrow">MINECRAFT LIVE EVENT · NINEVERSE</div><h1>ENTER THE<br><span>NINEVERSE.</span></h1><p class="lead planet-only">KAI ANGEL × 9MICE — музыкальное событие в Minecraft на сервере «Третья планета». Для покупки напиши организатору в Discord.</p><p class="lead delta-only">KAI ANGEL × 9MICE — музыкальное событие в Minecraft на сервере DeltaMine. Оплата через сайт сервера в кошелёк «Банк».</p><div class="buttons"><a class="btn primary" href="#tickets">КУПИТЬ БИЛЕТ ↗</a><a class="btn secondary" href="#live">О ПРОГРАММЕ</a></div></div><div class="hero-photo"><img src="https://coverartarchive.org/release/b13b0cef-4d82-4d8a-924a-2f0459044a7a/46154607244-1200.jpg" alt="Kai Angel — Shh! album cover" loading="eager" fetchpriority="high"></div></section>
+
+<section class="signal-section wrap" aria-labelledby="signal-title">
+ <div class="signal-head"><span class="signal-kicker"><i></i> NINEVERSE TRANSMISSION / 009</span><span class="signal-code">KAI ANGEL × 9MICE</span></div>
+ <div class="signal-intro"><div><p class="signal-overline">ONE WORLD. TWO DAYS. ONE FREQUENCY.</p><h2 id="signal-title">FEEL THE<br><em>FREQUENCY.</em></h2></div><p class="signal-copy">Это больше, чем просто концерт. Войди в мир NINEVERSE, услышь музыку KAI ANGEL и 9MICE и стань частью события.</p></div>
+ <div class="signal-grid">
+  <article class="signal-card"><span class="signal-number">01 / ARRIVAL</span><div class="signal-glyph" aria-hidden="true">⌁</div><h3>ENTER THE WORLD</h3><p>Подготовься к музыкальному событию внутри Minecraft и приходи на сервер в дни концерта.</p><span class="signal-line"></span></article>
+  <article class="signal-card"><span class="signal-number">02 / LIVE MOMENTS</span><div class="signal-glyph" aria-hidden="true">〰</div><h3>HEAR THE SIGNAL</h3><p>Музыкальная программа KAI ANGEL × 9MICE. Некоторые фрагменты выступления прозвучат настоящим живым голосом.</p><span class="signal-line"></span></article>
+  <article class="signal-card"><span class="signal-number">03 / YOUR TRACE</span><div class="signal-glyph" aria-hidden="true">✳</div><h3>TAKE A PIECE</h3><p>Билеты и лимитированный мерч NINE ANGEL — сохрани память о своём посещении.</p><span class="signal-line"></span></article>
+ </div>
+ <div class="signal-footer"><span>TRANSMISSION WINDOW</span><strong>12—13 DEC 2026</strong><span class="signal-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><a href="#tickets">SECURE YOUR PASS ↗</a></div>
+</section>
+
 <section class="section wrap" id="live"><div class="section-head"><div><div class="eyebrow">LIVE PERFORMANCE</div><h2>ЖИВОЕ ПЕНИЕ.</h2></div><div><p class="copy">Часть концерта прозвучит живым голосом — прямо во время встречи в Minecraft.</p><button class="btn primary" onclick="document.getElementById('liveInfo').classList.add('open')">ПОДРОБНЕЕ ↗</button></div></div><div class="live-panel"><div class="live-art"><div class="live-word">LIVE<br><b>VOICE</b></div><div class="mic"></div></div><div class="live-copy"><div class="eyebrow">ONE NIGHT · ONE WORLD</div><h3>ГОЛОС. СЦЕНА.<br>ОДИН ОБЩИЙ МОМЕНТ.</h3><p class="copy planet-only">Музыкальное выступление на виртуальной сцене «Третьей планеты». Присоединяйся к игрокам и стань частью концерта.</p><p class="copy delta-only">Музыкальное выступление на виртуальной сцене DeltaMine. Присоединяйся к игрокам и стань частью концерта.</p></div></div></section>
 <section class="section wrap" id="merch"><div class="section-head"><div><div class="eyebrow">NINEVERSE DROP</div><h2>МЕРЧ СОБЫТИЯ.</h2></div><p class="copy planet-only">Коллекционные предметы NINE ANGEL. Оплата алмазами или AR.</p><p class="copy delta-only">Коллекционные предметы NINE ANGEL. Оплата в AR через кошелёк «Банк» на сайте сервера.</p></div>
 <div class="merch-grid">
@@ -1763,4 +1846,6 @@ if('IntersectionObserver' in window&&!window.matchMedia('(prefers-reduced-motion
  resize();if(!reduced)draw();addEventListener('resize',()=>{cancelAnimationFrame(raf);resize();if(!reduced)draw()},{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduced&&!raf)draw()});
 })();
+</script><div class="n9-progress" aria-hidden="true"><i></i></div><button class="n9-top" type="button" aria-label="Наверх">↑ TOP</button><script>
+(()=>{const bar=document.querySelector('.n9-progress i'),top=document.querySelector('.n9-top');let ticking=false;function update(){const max=document.documentElement.scrollHeight-innerHeight;bar.style.width=(max>0?scrollY/max*100:0)+'%';top.classList.toggle('visible',scrollY>650);ticking=false}addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(update);ticking=true}},{passive:true});update();top.addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));document.querySelectorAll('.signal-card').forEach((el,i)=>{el.style.setProperty('--card-order',i);});})();
 </script></body></html>
