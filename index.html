@@ -1565,6 +1565,10 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .n9-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
 @media(max-width:760px){header{height:68px}.hero{min-height:auto;grid-template-columns:1fr!important;padding-top:55px;gap:38px}.hero>div:first-child{max-width:100%}.hero-photo{width:min(72vw,330px)!important;justify-self:center}.signal-section{padding:26px 20px}.signal-intro{grid-template-columns:1fr;gap:15px;margin:35px 0 25px}.signal-grid{grid-template-columns:1fr}.signal-card{min-height:0;padding:19px}.signal-glyph{margin:13px 0 8px}.signal-footer{align-items:flex-start}.signal-wave{display:none}.n9-top{left:12px;bottom:12px}}
 @media(prefers-reduced-motion:reduce){.signal-kicker i,.signal-wave i{animation:none!important}.signal-card,.n9-top{transition:none!important}}
+
+/* HERO COVER SIZE REFINEMENT */
+.hero-photo{width:clamp(180px,26vw,300px)!important;max-width:300px!important;}
+@media(max-width:760px){.hero-photo{width:min(62vw,230px)!important;max-width:230px!important;}}
 </style></head>
 <body data-server="delta">
 
