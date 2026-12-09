@@ -998,12 +998,64 @@ body[data-server="delta"] .event-date span,body[data-server="delta"] .event-date
 .delta-only,.delta-block{display:revert!important}
 .planet-only,.planet-block{display:none!important}
 
+
+/* DELTAMINE RED — same premium layout and visual system as Third Planet */
+:root{--bg:#07090e;--panel:#10131c;--line:#ff526b38;--acid:#ff526b;--acid2:#ffd5dc;--muted:#aeb1bd}
+body{background:#07090e!important;color:#f5f5f8!important}
+header{background:#080b12eF!important;border-color:#ff526b24!important}
+nav a{font-size:10px;letter-spacing:.13em;color:#d4cbd0}
+.hero{gap:clamp(28px,5vw,68px);grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)!important;align-items:center!important}
+.hero>div:first-child{min-width:0;max-width:100%}
+.hero h1{font-family:Unbounded,Manrope,sans-serif;font-size:clamp(48px,6.6vw,88px);letter-spacing:-.095em;line-height:.93;overflow-wrap:normal}
+.hero .lead{max-width:540px;color:#c0b7bd;font-size:clamp(14px,1.15vw,17px);line-height:1.85}
+.hero-photo{width:100%;max-width:640px;min-width:0;justify-self:end;padding:7px;border:1px solid #ff71843d;border-radius:17px;background:linear-gradient(145deg,#45192588,#0d1018 55%,#5b283333);box-shadow:0 22px 65px #0009;aspect-ratio:1/1;overflow:hidden;box-sizing:border-box}
+.hero-photo:before{inset:-1px;border-radius:18px;background:linear-gradient(125deg,#ff718455,transparent 42%,#fa384833)}
+.hero-photo img{width:100%;height:100%!important;min-height:0!important;aspect-ratio:auto!important;display:block;object-fit:cover;object-position:center;border:0;border-radius:11px;box-shadow:none!important;filter:none!important}
+.photo-label{left:18px;bottom:18px;border-color:#ff9aaa66;background:#12070bed;color:#ffe1e6}
+.eyebrow{letter-spacing:.25em}
+.section h2{font-family:Unbounded,Manrope,sans-serif;font-size:clamp(30px,4.6vw,52px);letter-spacing:-.085em}
+.section-head{align-items:end}
+.live-panel{border-color:#ff718438;background:linear-gradient(115deg,#29111a,#0b0d14 72%);border-radius:16px}
+.live-art{background:radial-gradient(ellipse at 50% 70%,#df315535,transparent 62%),linear-gradient(145deg,#311521,#0b0d14)}
+.live-copy{padding:clamp(24px,4vw,48px)}
+.live-copy h3,.merch-body h3,.ticket h3{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.055em}
+.merch-card{border-color:#ff718432;border-radius:14px;background:linear-gradient(155deg,#1d1119,#0d0e14)}
+.merch-art{background:radial-gradient(circle at 50% 45%,#df31552e,transparent 62%),linear-gradient(145deg,#321520,#0b0d14)}
+.merch-art:after{border-color:#ff9aaa24}
+.merch-body{padding:21px}
+.merch-body p{color:#b9aeb5}
+.merch-bottom strong{color:#ffabb8;text-shadow:0 0 18px #ff526b35}
+.ticket{border-color:#ff839570;border-radius:16px;background:radial-gradient(circle at 95% 0%,#d42d482a,transparent 44%),linear-gradient(145deg,#2b121c,#0d0e15);padding:clamp(24px,4vw,36px)}
+.ticket-price{color:#ffb3bf;text-shadow:0 0 28px #ff526b38}
+.faq-item{border-color:#ff718426}
+.faq-item b{font-size:13px;color:#f7e9ed}
+.faq-item p{color:#b9aeb5}
+footer{border-color:#ff718426}
+.btn.primary{background:linear-gradient(110deg,#c52643,#ff9aaa);border-color:#ff9aaa;color:#16060a;box-shadow:0 8px 26px #e23b5933}
+.btn.secondary,.nav-cta{border-color:#ff718455;background:linear-gradient(135deg,#321520,#100d14);color:#ffe0e5}
+.btn:hover,.nav-cta:hover{box-shadow:0 10px 28px #ff526b2b}
+.settings-trigger{border-color:#ff839566;background:linear-gradient(135deg,#361722,#100d14);color:#ffe5e9}
+.settings-modal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#08050aed}
+.settings-panel{border-color:#ff839566;background:linear-gradient(145deg,#321520,#0d0d14);box-shadow:0 24px 70px #000c}
+.theme-option{border-color:#ff718435;background:#160e15}
+.theme-option.active{border-color:#ffabb8;box-shadow:inset 0 0 0 1px #ffabb844,0 8px 24px #ff526b16}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:26px!important}.hero h1{font-size:clamp(42px,6vw,66px)}}
+@media(max-width:760px){
+ .hero{grid-template-columns:1fr!important;gap:26px!important}
+ .hero-photo{padding:5px;max-width:560px;justify-self:center}
+ .hero h1{font-size:clamp(46px,12vw,72px)}
+ .hero .lead{font-size:15px;line-height:1.8}
+ .section-head{gap:10px}
+ .live-panel{border-radius:13px}
+}
+@media(max-width:420px){.hero h1{font-size:clamp(42px,12vw,58px)}}
+
 </style></head>
 <body data-server="delta">
 
 <header class="wrap"><a class="logo" href="#">NINE <b>ANGEL</b></a><nav><a href="#live">LIVE</a><a href="#merch">МЕРЧ</a><a href="#tickets">БИЛЕТ</a><a href="#faq">FAQ</a></nav></header>
 <main>
-<section class="hero wrap"><div><div class="event-date"><span>БЛИЖАЙШИЕ ВЫХОДНЫЕ</span><strong>СУББОТА · 12 ДЕКАБРЯ <i>—</i> ВОСКРЕСЕНЬЕ · 13 ДЕКАБРЯ 2026</strong></div><div class="eyebrow">MINECRAFT LIVE EVENT · NINEVERSE</div><h1>ENTER THE<br><span>NINEVERSE.</span></h1><p class="lead planet-only">KAI ANGEL × 9MICE — музыкальное событие в Minecraft на сервере «Третья планета». Для покупки напиши организатору в Discord.</p><p class="lead delta-only">KAI ANGEL × 9MICE — музыкальное событие в Minecraft на сервере DeltaMine. Оплата через сайт сервера в кошелёк «Банк».</p><div class="buttons"><a class="btn primary" href="#tickets">КУПИТЬ БИЛЕТ ↗</a><a class="btn secondary" href="#live">О ПРОГРАММЕ</a></div></div><div class="hero-photo"><img src="https://media.discordapp.net/attachments/1578406586097999882/1578421919240429658/image.png?ex=6b176f37&is=6b161db7&hm=ea17bf71faeb678267378a31abd62b8f0a49cc096a70741012c6991d024fbc0b&format=webp&quality=lossless" alt="Minecraft concert stage on DeltaMine"><div class="photo-label"><span class="planet-only">ТРЕТЬЯ ПЛАНЕТА · LIVE STAGE</span><span class="delta-only">DELTAMINE · LIVE STAGE</span></div></div></section>
+<section class="hero wrap"><div><div class="event-date"><span>БЛИЖАЙШИЕ ВЫХОДНЫЕ</span><strong>СУББОТА · 12 ДЕКАБРЯ <i>—</i> ВОСКРЕСЕНЬЕ · 13 ДЕКАБРЯ 2026</strong></div><div class="eyebrow">MINECRAFT LIVE EVENT · NINEVERSE</div><h1>ENTER THE<br><span>NINEVERSE.</span></h1><p class="lead planet-only">KAI ANGEL × 9MICE — музыкальное событие в Minecraft на сервере «Третья планета». Для покупки напиши организатору в Discord.</p><p class="lead delta-only">KAI ANGEL × 9MICE — музыкальное событие в Minecraft на сервере DeltaMine. Оплата через сайт сервера в кошелёк «Банк».</p><div class="buttons"><a class="btn primary" href="#tickets">КУПИТЬ БИЛЕТ ↗</a><a class="btn secondary" href="#live">О ПРОГРАММЕ</a></div></div><div class="hero-photo"><img src="assets/delta-cover.webp" alt="Minecraft concert stage on DeltaMine"><div class="photo-label"><span class="planet-only">ТРЕТЬЯ ПЛАНЕТА · LIVE STAGE</span><span class="delta-only">DELTAMINE · LIVE STAGE</span></div></div></section>
 <section class="section wrap" id="live"><div class="section-head"><div><div class="eyebrow">LIVE PERFORMANCE</div><h2>ЖИВОЕ ПЕНИЕ.</h2></div><div><p class="copy">Часть концерта прозвучит живым голосом — прямо во время встречи в Minecraft.</p><button class="btn primary" onclick="document.getElementById('liveInfo').classList.add('open')">ПОДРОБНЕЕ ↗</button></div></div><div class="live-panel"><div class="live-art"><div class="live-word">LIVE<br><b>VOICE</b></div><div class="mic"></div></div><div class="live-copy"><div class="eyebrow">ONE NIGHT · ONE WORLD</div><h3>ГОЛОС. СЦЕНА.<br>ОДИН ОБЩИЙ МОМЕНТ.</h3><p class="copy planet-only">Музыкальное выступление на виртуальной сцене «Третьей планеты». Присоединяйся к игрокам и стань частью концерта.</p><p class="copy delta-only">Музыкальное выступление на виртуальной сцене DeltaMine. Присоединяйся к игрокам и стань частью концерта.</p></div></div></section>
 <section class="section wrap" id="merch"><div class="section-head"><div><div class="eyebrow">NINEVERSE DROP</div><h2>МЕРЧ СОБЫТИЯ.</h2></div><p class="copy planet-only">Коллекционные предметы NINE ANGEL. Оплата алмазами или AR.</p><p class="copy delta-only">Коллекционные предметы NINE ANGEL. Оплата в AR через кошелёк «Банк» на сайте сервера.</p></div>
 <div class="merch-grid">
