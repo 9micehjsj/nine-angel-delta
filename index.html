@@ -1441,10 +1441,39 @@ body[data-server="delta"] .logo b{color:#ff8a9b!important;text-shadow:0 0 22px #
 body[data-server="delta"] .faq-item{border-color:#ff718426!important}
 body[data-server="delta"] .warning{border-left-color:#ff526b!important;background:#c5264318!important}
 
+
+/* Settings removed by request */
+.settings-trigger,#settingsModal,.settings-modal{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+
+/* Delta hero layout: reserve independent room for copy and square artwork */
+@media(min-width:761px){
+ body[data-server="delta"] .hero{
+  width:min(100% - 64px,1320px)!important;
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)!important;
+  gap:clamp(28px,4vw,56px)!important;align-items:center!important
+ }
+ body[data-server="delta"] .hero>div:first-child{min-width:0!important;max-width:100%!important;position:relative!important;z-index:2!important}
+ body[data-server="delta"] .hero h1{font-size:clamp(42px,5.4vw,78px)!important;line-height:.94!important;overflow-wrap:normal!important}
+ body[data-server="delta"] .hero .lead{max-width:100%!important;font-size:clamp(14px,1.1vw,17px)!important;line-height:1.8!important}
+ body[data-server="delta"] .hero-photo{width:100%!important;max-width:640px!important;min-width:0!important;justify-self:end!important}
+}
+@media(min-width:761px) and (max-width:1000px){
+ body[data-server="delta"] .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:22px!important}
+ body[data-server="delta"] .hero h1{font-size:clamp(38px,5vw,58px)!important}
+}
+@media(max-width:760px){
+ body[data-server="delta"] .hero{grid-template-columns:minmax(0,1fr)!important;gap:24px!important}
+ body[data-server="delta"] .hero>div:first-child{min-width:0!important;width:100%!important}
+ body[data-server="delta"] .hero-photo{width:100%!important;max-width:560px!important;justify-self:center!important}
+}
+/* Nudge the artwork's pink-red hue toward a true crimson */
+body[data-server="delta"] .hero-photo img{filter:hue-rotate(22deg) saturate(1.12)!important}
+
 </style></head>
 <body data-server="delta">
 
-<header class="wrap"><a class="logo" href="#">NINE <b>ANGEL</b></a><nav><a href="#live">LIVE</a><a href="#merch">МЕРЧ</a><a href="#tickets">БИЛЕТЫ</a><a href="#faq">FAQ</a></nav><button class="settings-trigger" type="button" onclick="openSettings()" aria-label="Настройки оформления">⚙ <span>НАСТРОЙКИ</span></button></header>
+<header class="wrap"><a class="logo" href="#">NINE <b>ANGEL</b></a><nav><a href="#live">LIVE</a><a href="#merch">МЕРЧ</a><a href="#tickets">БИЛЕТЫ</a><a href="#faq">FAQ</a></nav></header>
 <main>
 <section class="hero wrap"><div><div class="event-date"><span>БЛИЖАЙШИЕ ВЫХОДНЫЕ</span><strong>СУББОТА · 12 ДЕКАБРЯ <i>—</i> ВОСКРЕСЕНЬЕ · 13 ДЕКАБРЯ 2026</strong></div><div class="eyebrow">MINECRAFT LIVE EVENT · NINEVERSE</div><h1>ENTER THE<br><span>NINEVERSE.</span></h1><p class="lead planet-only">KAI ANGEL × 9MICE — музыкальное событие в Minecraft на сервере «Третья планета». Для покупки напиши организатору в Discord.</p><p class="lead delta-only">KAI ANGEL × 9MICE — музыкальное событие в Minecraft на сервере DeltaMine. Оплата через сайт сервера в кошелёк «Банк».</p><div class="buttons"><a class="btn primary" href="#tickets">КУПИТЬ БИЛЕТ ↗</a><a class="btn secondary" href="#live">О ПРОГРАММЕ</a></div></div><div class="hero-photo"><img src="https://coverartarchive.org/release/b13b0cef-4d82-4d8a-924a-2f0459044a7a/46154607244-1200.jpg" alt="Kai Angel — Shh! album cover" loading="eager" fetchpriority="high"></div></section>
 <section class="section wrap" id="live"><div class="section-head"><div><div class="eyebrow">LIVE PERFORMANCE</div><h2>ЖИВОЕ ПЕНИЕ.</h2></div><div><p class="copy">Часть концерта прозвучит живым голосом — прямо во время встречи в Minecraft.</p><button class="btn primary" onclick="document.getElementById('liveInfo').classList.add('open')">ПОДРОБНЕЕ ↗</button></div></div><div class="live-panel"><div class="live-art"><div class="live-word">LIVE<br><b>VOICE</b></div><div class="mic"></div></div><div class="live-copy"><div class="eyebrow">ONE NIGHT · ONE WORLD</div><h3>ГОЛОС. СЦЕНА.<br>ОДИН ОБЩИЙ МОМЕНТ.</h3><p class="copy planet-only">Музыкальное выступление на виртуальной сцене «Третьей планеты». Присоединяйся к игрокам и стань частью концерта.</p><p class="copy delta-only">Музыкальное выступление на виртуальной сцене DeltaMine. Присоединяйся к игрокам и стань частью концерта.</p></div></div></section>
