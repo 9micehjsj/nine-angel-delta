@@ -1470,6 +1470,30 @@ body[data-server="delta"] .warning{border-left-color:#ff526b!important;backgroun
 /* Nudge the artwork's pink-red hue toward a true crimson */
 body[data-server="delta"] .hero-photo img{filter:hue-rotate(22deg) saturate(1.12)!important}
 
+
+/* HERO COVER SCALE REFINEMENT — smaller opening artwork */
+.hero-photo{
+ width:clamp(220px,32vw,390px)!important;
+ max-width:390px!important;
+ min-width:0!important;
+ justify-self:center!important;
+ margin-inline:auto!important;
+}
+.hero-photo img{
+ width:100%!important;
+ height:auto!important;
+ aspect-ratio:1/1!important;
+ max-height:none!important;
+ object-fit:cover!important;
+}
+@media(max-width:760px){
+ .hero-photo{width:min(72vw,290px)!important;max-width:290px!important}
+ .hero-photo img{width:100%!important;height:auto!important;aspect-ratio:1/1!important}
+}
+@media(max-width:420px){
+ .hero-photo{width:min(68vw,250px)!important;max-width:250px!important}
+}
+
 </style></head>
 <body data-server="delta">
 
