@@ -1,4 +1,0 @@
-// ===== ДОБАВЛЯЕМ КРАСИВЫЙ ЭФФЕКТ ПРИ ЗАГРУЗКЕ =====
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('⚙️ DownLand — сервер с модом Create');
-});
