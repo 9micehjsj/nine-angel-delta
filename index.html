@@ -107,7 +107,7 @@
       <div class="hero-bottom">
         <div class="hero-cta-row">
           <a href="#arena" class="btn btn-accent">СХЕМА ЗАЛА И ПОКУПКА БИЛЕТА</a>
-          <a href="#playground" class="btn">VIBE CHECK &amp; ИНТЕРАКТИВ</a>
+          <a href="#playground" class="btn">VIPERR VIBE CHECK</a>
         </div>
 
         <div class="hero-specs">
@@ -159,23 +159,9 @@
 
           <div class="stage-canvas-wrap">
             <canvas id="stageCanvas" width="960" height="290"></canvas>
-            <button type="button" class="speaker-btn left" id="speakerBtnLeft" title="Включить трек LIPSTICK">▶ LIPSTICK</button>
-            <button type="button" class="speaker-btn right" id="speakerBtnRight" title="Включить трек LIPSTICK">▶ LIPSTICK</button>
           </div>
 
-          <div class="audio-player-bar" id="audioPlayerBar">
-            <div class="audio-bar-top">
-              <span style="color:#22c55e; font-weight:700;">♫ НАСТОЯЩИЙ ТРЕК: KAI ANGEL &amp; 9MICE — LIPSTICK</span>
-              <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" id="switchSourceYt">YOUTUBE (ПОЛНЫЙ)</button>
-                <button type="button" class="btn btn-sm" id="switchSourceYm">ЯНДЕКС МУЗЫКА (БЕЗ VPN)</button>
-                <button type="button" class="btn btn-sm" id="closeAudioBtn">✕ СТОП</button>
-              </div>
-            </div>
-            <div class="audio-frame-wrap" id="audioFrameWrap"></div>
-          </div>
-
-          <div class="stage-lip">▲ МИКРОФОН ПО ЦЕНТРУ · СМЕНА АРТИСТОВ КАЖДЫЕ 10 СЕК · НАЖМИ НА КОЛОНКУ ДЛЯ ТРЕКА LIPSTICK ▲</div>
+          <div class="stage-lip">▲ МИКРОФОН ПО ЦЕНТРУ · СМЕНА АРТИСТОВ КАЖДЫЕ 10 СЕК ▲</div>
         </div>
 
         <div class="arena-floor-grid">
@@ -253,17 +239,17 @@
     </div>
   </section>
 
-  <!-- ИНТЕРАКТИВНЫЕ ПРИКОЛЫ -->
+  <!-- ИНТЕРАКТИВ: VIPERR VIBE CHECK -->
   <section id="playground">
     <div class="container">
-      <div class="section-kicker">02 // INTERACTIVE PLAYGROUND</div>
-      <h2 class="section-title chrome-text">VIBE CHECK &amp; OVERDRIVE</h2>
+      <div class="section-kicker" style="justify-content:center;">02 // INTERACTIVE</div>
+      <h2 class="section-title chrome-text" style="text-align:center;">VIPERR VIBE CHECK</h2>
 
-      <div class="playground-grid">
+      <div class="playground-grid" style="grid-template-columns:1fr; max-width:680px; margin:0 auto;">
         <div class="fun-card">
           <div>
             <div style="font-size:.66rem; color:var(--diamond); letter-spacing:.16em; margin-bottom:.4rem;">[ ТЕСТ СКИНА НА СТИЛЬ ]</div>
-            <h3 style="font-family:var(--font-display); font-size:1.3rem; margin-bottom:.6rem;">VIPERR VIBE CHECK</h3>
+            <h3 style="font-family:var(--font-display); font-size:1.3rem; margin-bottom:.6rem;">ПРОВЕРЬ СВОЙ НИК И СКИН</h3>
             <p style="font-size:.74rem; color:var(--text-muted); margin-bottom:1rem;">Впиши свой ник с DeltaMine — проверим голову твоего скина на готовность к слэму.</p>
             <div style="display:flex; gap:.5rem; margin-bottom:1rem;">
               <input type="text" id="vibeNickInput" class="form-input" placeholder="Введи свой ник..." maxlength="16" autocomplete="off" />
@@ -275,22 +261,6 @@
             </div>
           </div>
           <button type="button" class="btn btn-sm" id="vibeBuyBtn">ОФОРМИТЬ БИЛЕТ С ЭТИМ НИКОМ →</button>
-        </div>
-
-        <div class="fun-card">
-          <div>
-            <div style="font-size:.66rem; color:var(--accent); letter-spacing:.16em; margin-bottom:.4rem;">[ УПРАВЛЕНИЕ ЭНЕРГИЕЙ ТОЛПЫ ]</div>
-            <h3 style="font-family:var(--font-display); font-size:1.3rem; margin-bottom:.6rem;">MOSHPIT HYPE OVERDRIVE</h3>
-            <p style="font-size:.74rem; color:var(--text-muted); margin-bottom:1.1rem;">Жми на кнопку ниже, чтобы разогнать зал до 100% — на сцене сверху включится режим максимального слэма и лазеров!</p>
-            <div class="hype-stats-row" style="margin-bottom:.5rem;">
-              <span>ЭНЕРГИЯ ТОЛПЫ:</span>
-              <strong id="hypePercentText" style="font-family:var(--font-pixel); color:var(--diamond);">12%</strong>
-            </div>
-            <div class="hype-bar-outer" style="margin-bottom:1.1rem;">
-              <div class="hype-bar-fill" id="hypeBarFill"></div>
-            </div>
-          </div>
-          <button type="button" class="btn btn-accent" id="hypeBoostBtn">⚡ РАЗОГНАТЬ МОШПИТ (+15%)</button>
         </div>
       </div>
     </div>
