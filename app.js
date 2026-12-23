@@ -5,9 +5,7 @@ const EVENT_CONFIG = {
   serverIp: "MC.DELTA-MINE.FUN",
   deltaBankUrl: "https://delta-mine.fun",
   bankRecipient: "VipeRR",
-  verifyApiUrl: "/api",
-  lipstickYoutubeUrl: "https://www.youtube.com/embed/Y2LbqeiXBb0?autoplay=1&rel=0",
-  lipstickYandexUrl: "https://music.yandex.ru/iframe/track/111402809/24889014"
+  verifyApiUrl: "/api"
 };
 
 const ZONES = {
@@ -115,45 +113,6 @@ function copyTextValue(elId, msg) {
 }
 
 /* ======================================================================
-   НАСТОЯЩИЙ ТРЕК LIPSTICK НА КНОПКАХ КОЛОНОК (YOUTUBE + ЯНДЕКС МУЗЫКА)
-   ====================================================================== */
-const speakerBtnLeft = document.getElementById('speakerBtnLeft');
-const speakerBtnRight = document.getElementById('speakerBtnRight');
-const audioPlayerBar = document.getElementById('audioPlayerBar');
-const audioFrameWrap = document.getElementById('audioFrameWrap');
-let lipstickPlaying = false;
-let audioSource = 'yt';
-
-function renderLipstickIframe() {
-  if (!lipstickPlaying) {
-    audioFrameWrap.innerHTML = '';
-    return;
-  }
-  if (audioSource === 'yt') {
-    audioFrameWrap.innerHTML = `<iframe width="100%" height="84" src="${EVENT_CONFIG.lipstickYoutubeUrl}" title="Kai Angel & 9mice - LIPSTICK" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-  } else {
-    audioFrameWrap.innerHTML = `<iframe frameborder="0" style="border:none;width:100%;height:180px;" width="100%" height="180" src="${EVENT_CONFIG.lipstickYandexUrl}"></iframe>`;
-  }
-}
-
-function setLipstickState(play) {
-  lipstickPlaying = play;
-  audioPlayerBar.classList.toggle('open', play);
-  speakerBtnLeft.classList.toggle('playing', play);
-  speakerBtnRight.classList.toggle('playing', play);
-  speakerBtnLeft.textContent = play ? '■ СТОП' : '▶ LIPSTICK';
-  speakerBtnRight.textContent = play ? '■ СТОП' : '▶ LIPSTICK';
-  renderLipstickIframe();
-  if (play) showToast('🔊 ИГРАЕТ: KAI ANGEL & 9MICE — LIPSTICK');
-}
-
-speakerBtnLeft.addEventListener('click', () => setLipstickState(!lipstickPlaying));
-speakerBtnRight.addEventListener('click', () => setLipstickState(!lipstickPlaying));
-document.getElementById('closeAudioBtn').addEventListener('click', () => setLipstickState(false));
-document.getElementById('switchSourceYt').addEventListener('click', () => { audioSource = 'yt'; if (!lipstickPlaying) setLipstickState(true); else renderLipstickIframe(); });
-document.getElementById('switchSourceYm').addEventListener('click', () => { audioSource = 'ym'; if (!lipstickPlaying) setLipstickState(true); else renderLipstickIframe(); });
-
-/* ======================================================================
    ПРОРАБОТАННАЯ СЦЕНА: МИКРОФОН ПО ЦЕНТРУ, СМЕНА ПО 10 СЕК, КОЛОНКИ
    ====================================================================== */
 const fxState = { lasers: true, beacons: true, strobe: false };
@@ -163,7 +122,6 @@ const micTurnBadge = document.getElementById('micTurnBadge');
 
 let stageTick = 0;
 let bassShock = 0;
-let hypeLevel = 12;
 let kaiX = 480 - 44;
 let miceX = 480 + 115;
 let lastMicText = '';
@@ -185,7 +143,7 @@ document.getElementById('bassDropBtn').addEventListener('click', () => {
 function drawSpeakerStack(x, yBase, pulse, isLeft) {
   const w = 78;
   sctx.fillStyle = '#0c0c12';
-  sctx.strokeStyle = lipstickPlaying ? '#22c55e' : 'rgba(255,255,255,0.45)';
+  sctx.strokeStyle = 'rgba(255,255,255,0.45)';
   sctx.lineWidth = 2;
   sctx.fillRect(x, yBase - 148, w, 148);
   sctx.strokeRect(x, yBase - 148, w, 148);
@@ -202,16 +160,16 @@ function drawSpeakerStack(x, yBase, pulse, isLeft) {
   [{ cy: yBase - 114, r: rTop }, { cy: yBase - 40, r: rBot }].forEach(sp => {
     sctx.fillStyle = '#040406';
     sctx.beginPath(); sctx.arc(cx, sp.cy, sp.r + 3, 0, Math.PI * 2); sctx.fill();
-    sctx.strokeStyle = lipstickPlaying ? 'rgba(56,189,248,0.8)' : 'rgba(255,255,255,0.35)';
+    sctx.strokeStyle = 'rgba(255,255,255,0.35)';
     sctx.lineWidth = 1.5;
     sctx.beginPath(); sctx.arc(cx, sp.cy, sp.r, 0, Math.PI * 2); sctx.stroke();
     sctx.fillStyle = '#18181f';
     sctx.beginPath(); sctx.arc(cx, sp.cy, sp.r * 0.42, 0, Math.PI * 2); sctx.fill();
   });
 
-  if (bassShock > 0.05 || lipstickPlaying) {
+  if (bassShock > 0.05) {
     const waveR = (1 - bassShock) * 90 + pulse * 26;
-    sctx.strokeStyle = lipstickPlaying ? `rgba(56,189,248,${0.32 * pulse})` : `rgba(225,29,72,${bassShock * 0.6})`;
+    sctx.strokeStyle = `rgba(225,29,72,${bassShock * 0.6})`;
     sctx.lineWidth = 2;
     sctx.beginPath();
     sctx.arc(cx, yBase - 70, 35 + waveR, isLeft ? -0.9 : Math.PI - 0.9, isLeft ? 0.9 : Math.PI + 0.9);
@@ -274,8 +232,7 @@ function drawArtist(x, floorY, isSinging, isKai, tick) {
 function drawStage() {
   if (stageVisible) {
     const w = stageCanvas.width, h = stageCanvas.height;
-    const speedMult = (hypeLevel >= 100 ? 1.8 : 1) + (lipstickPlaying ? 0.35 : 0);
-    stageTick += 0.032 * speedMult;
+    stageTick += 0.032;
     bassShock *= 0.92;
 
     const pulse = 0.25 + Math.abs(Math.sin(stageTick * 2.4)) * (0.55 + bassShock * 0.6);
@@ -294,7 +251,7 @@ function drawStage() {
     sctx.fillStyle = '#030306';
     sctx.fillRect(0, 0, w, h);
 
-    if ((fxState.strobe || hypeLevel >= 100) && Math.sin(stageTick * 15) > 0.82) {
+    if (fxState.strobe && Math.sin(stageTick * 15) > 0.82) {
       sctx.fillStyle = 'rgba(255,255,255,0.1)';
       sctx.fillRect(0, 0, w, h);
     }
@@ -333,7 +290,7 @@ function drawStage() {
     sctx.fillStyle = 'rgba(255,255,255,0.9)';
     sctx.font = 'bold 15px Syne, sans-serif';
     sctx.textAlign = 'center';
-    sctx.fillText(lipstickPlaying ? 'NOW PLAYING // LIPSTICK' : `VIPERR LIVE // ${singerName}`, w / 2, scrY + 24);
+    sctx.fillText(`VIPERR LIVE // ${singerName}`, w / 2, scrY + 24);
     sctx.textAlign = 'left';
 
     const targetKaiX = activeSinger === 0 ? w / 2 - 42 : w / 2 - 135;
@@ -403,7 +360,7 @@ function toggleFacility(type) {
 }
 
 /* ======================================================================
-   ИНТЕРАКТИВНЫЕ ПРИКОЛЫ: VIPERR VIBE CHECK И HYPE OVERDRIVE
+   VIPERR VIBE CHECK
    ====================================================================== */
 const VIBE_VERDICTS = [
   "99% VIPERR READY — Kai Angel лично одобряет твой вход в мошпит.",
@@ -428,29 +385,6 @@ document.getElementById('vibeBuyBtn').addEventListener('click', () => {
   if (nick) mcNickInput.value = nick;
   openTicketModal('MAIN_HALL');
 });
-
-const hypeBarFill = document.getElementById('hypeBarFill');
-const hypePercentText = document.getElementById('hypePercentText');
-
-function updateHypeUI() {
-  hypeBarFill.style.width = hypeLevel + '%';
-  hypePercentText.textContent = hypeLevel >= 100 ? '100% OVERDRIVE!' : `${hypeLevel}%`;
-  hypePercentText.style.color = hypeLevel >= 100 ? '#22c55e' : 'var(--diamond)';
-}
-
-document.getElementById('hypeBoostBtn').addEventListener('click', () => {
-  hypeLevel = Math.min(100, hypeLevel + 15);
-  bassShock = 0.8;
-  updateHypeUI();
-  if (hypeLevel >= 100) showToast('🔥 OVERDRIVE! СЦЕНА НА МАКСИМУМЕ!');
-});
-
-setInterval(() => {
-  if (hypeLevel > 12) {
-    hypeLevel = Math.max(12, hypeLevel - 3);
-    updateHypeUI();
-  }
-}, 1500);
 
 /* ======================================================================
    ПОКУПКА БИЛЕТА И АВТОПРОВЕРКА DELTA BANK
@@ -684,7 +618,6 @@ const COMMANDS = [
   { cmd: "/buy_16", desc: "Купить билет в Обычный зал (16 АР)", hint: "16 АР" },
   { cmd: "/buy_24", desc: "Купить билет на Боковой ярус (24 АР)", hint: "24 АР" },
   { cmd: "/buy_32", desc: "Купить VIP Ложу сверху (32 АР)", hint: "32 АР" },
-  { cmd: "/lipstick", desc: "Включить/выключить настоящий трек LIPSTICK", hint: "AUDIO" },
   { cmd: "/arena", desc: "Перейти к схеме зала и сцены сверху", hint: "MAP" },
   { cmd: "/vibe", desc: "Перейти к проверке скина (Vibe Check)", hint: "FUN" },
   { cmd: "/delta", desc: "Как работает автопроверка банка DeltaMine", hint: "BANK" },
@@ -722,11 +655,6 @@ function executeSlashCommand(cmdStr) {
     case '/buy_16': openTicketModal('MAIN_HALL'); printTerm('Открыто окно покупки: Обычный зал (16 АР)', 'ar'); break;
     case '/buy_24': openTicketModal('SIDE_LEFT'); printTerm('Открыто окно покупки: Боковой ярус (24 АР)', 'err'); break;
     case '/buy_32': openTicketModal('VIP'); printTerm('Открыто окно покупки: VIP Ложа (32 АР)', 'vip'); break;
-    case '/lipstick':
-      setLipstickState(!lipstickPlaying);
-      document.getElementById('arena').scrollIntoView({ behavior: 'smooth' });
-      printTerm(lipstickPlaying ? 'Запущен трек Kai Angel & 9mice — LIPSTICK' : 'Трек остановлен', 'ar');
-      break;
     case '/arena': document.getElementById('arena').scrollIntoView({ behavior: 'smooth' }); printTerm('Переход к схеме зала...'); break;
     case '/vibe': document.getElementById('playground').scrollIntoView({ behavior: 'smooth' }); printTerm('Переход к Vibe Check...'); break;
     case '/delta': printTerm(`Получатель в банке DeltaMine: ${EVENT_CONFIG.bankRecipient}. Выбери место -> введи ник -> переведи АРы -> сайт проверит перевод автоматически.`, 'sys'); break;
