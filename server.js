@@ -6,7 +6,6 @@ const crypto = require("crypto");
 const app = express();
 app.use(express.json());
 
-// Разрешаем запросы (на случай отдельного фронтенда)
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -17,14 +16,9 @@ app.use((req, res, next) => {
 
 // ================= НАСТРОЙКИ =================
 const PORT = process.env.PORT || 3000;
-
-// Берётся из Environment Variables на Render (ключ DELTAMINE_TOKEN)
 const DELTAMINE_TOKEN = (process.env.DELTAMINE_TOKEN || "").trim();
-
-// Счета, на которые принимаем оплату: 11105 = VipeRR, 10879 = Основной счёт (9mice)
 const TARGET_ACCOUNT_IDS = [11105, 10879];
 
-// Цены проверяются строго на сервере
 const ZONE_PRICES = {
   MAIN_HALL: 16,
   SIDE_LEFT: 24,
@@ -32,13 +26,11 @@ const ZONE_PRICES = {
   VIP: 32
 };
 
-// Пароль для админки: https://твой-сайт.onrender.com/api/admin/tickets?key=ТВОЙ_ПАРОЛЬ
 const ADMIN_SECRET = (process.env.ADMIN_SECRET || "viperr-admin-9mice").trim();
-
-// Discord Webhook из Environment Variables (очень желательно для сохранения кодов)
 const DISCORD_WEBHOOK_URL = (process.env.DISCORD_WEBHOOK_URL || "").trim();
 
-const ORDER_LIFETIME_MS = 20 * 60 * 1000; // 20 минут
+const SERVER_BOOT_TIME = Date.now();
+const ORDER_LIFETIME_MS = 20 * 60 * 1000;
 const USED_TX_FILE = path.join(__dirname, "used_tx.json");
 const TICKETS_FILE = path.join(__dirname, "tickets.json");
 
@@ -80,7 +72,7 @@ let fetchInProgress = null;
 
 async function fetchDeltaMineAccounts() {
   if (!DELTAMINE_TOKEN) {
-    console.error("[DeltaMine] Не задан DELTAMINE_TOKEN в Environment Variables!");
+    console.error("[DeltaMine] Не задан DELTAMINE_TOKEN!");
     return [];
   }
 
@@ -156,20 +148,30 @@ async function notifyDiscord(ticket) {
 }
 
 async function checkOrderPayment(order, enteredNick) {
-  if (order.status === "PAID") return true;
+  if (order.status === "PAID") {
+    return { paid: true, code: order.ticketCode, paidAmount: order.paidAmount || order.amount };
+  }
 
   const cleanNick = (enteredNick || order.nick || "").trim();
-  if (!cleanNick) return false;
+  if (!cleanNick) return { paid: false };
   order.nick = cleanNick;
+
+  const requiredAmount = Number(order.amount);
+  if (!Number.isFinite(requiredAmount) || requiredAmount <= 0) {
+    return { paid: false };
+  }
 
   const accounts = await fetchDeltaMineAccounts();
   const targetAccounts = accounts.filter(acc => TARGET_ACCOUNT_IDS.includes(acc.id));
+
+  let insufficientInfo = null;
 
   for (const account of targetAccounts) {
     const history = [...(account.history || [])].sort((a, b) => a.time - b.time);
 
     for (const tx of history) {
-      if (tx.delta <= 0) continue;
+      const txAmount = Number(tx.delta);
+      if (!Number.isFinite(txAmount) || txAmount <= 0) continue;
 
       const parsed = parseTransfer(tx.text);
       if (!parsed) continue;
@@ -177,19 +179,28 @@ async function checkOrderPayment(order, enteredNick) {
       const txId = `${account.id}_${tx.time}_${tx.delta}_${tx.after}`;
       if (usedTxIds.has(txId)) continue;
 
-      if (tx.delta < order.amount) continue;
-
-      const hasTagInComment = order.tag && parsed.comment.toUpperCase().includes(order.tag);
+      const hasTagInComment = Boolean(order.tag && parsed.comment.toUpperCase().includes(order.tag));
       const nickMatches = parsed.sender.toLowerCase() === cleanNick.toLowerCase();
-      // Допуск 3 минуты на случай если игрок сначала скинул АРы, а потом открыл окно оплаты
-      const timeMatches = tx.time >= (order.createdAt - 180_000);
+
+      // Допуск только 10 сек (на разницу часов), плюс без тега перевод обязан быть сделан ПОСЛЕ запуска сервера
+      const timeMatches =
+        tx.time >= (order.createdAt - 10_000) &&
+        tx.time >= (SERVER_BOOT_TIME - 10_000);
 
       if (hasTagInComment || (nickMatches && timeMatches)) {
+        // ЖЁСТКАЯ ПРОВЕРКА СУММЫ
+        if (txAmount < requiredAmount) {
+          insufficientInfo = { received: txAmount, required: requiredAmount };
+          console.log(`⚠️ Мало АР от ${parsed.sender}: пришло ${txAmount} АР, нужно ${requiredAmount} АР`);
+          continue;
+        }
+
         const code = generateTicketCode();
         saveUsedTx(txId);
 
         order.status = "PAID";
         order.ticketCode = code;
+        order.paidAmount = txAmount;
         order.paidAt = tx.time;
 
         const ticketRecord = {
@@ -197,7 +208,8 @@ async function checkOrderPayment(order, enteredNick) {
           nick: parsed.sender,
           enteredNick: cleanNick,
           zone: order.zone,
-          amount: tx.delta,
+          amount: txAmount,
+          requiredAmount,
           accountId: account.id,
           comment: parsed.comment,
           txId,
@@ -206,13 +218,22 @@ async function checkOrderPayment(order, enteredNick) {
         saveSoldTicket(ticketRecord);
         notifyDiscord(ticketRecord);
 
-        console.log(`✅ ОПЛАТА ПОДТВЕРЖДЕНА: ${parsed.sender} -> ${order.zone} (${tx.delta} АР) | Код: ${code}`);
-        return true;
+        console.log(`✅ ОПЛАТА: ${parsed.sender} -> ${order.zone} (${txAmount} АР из ${requiredAmount}) | Код: ${code}`);
+        return { paid: true, code, paidAmount: txAmount };
       }
     }
   }
 
-  return false;
+  if (insufficientInfo) {
+    return {
+      paid: false,
+      insufficient: true,
+      received: insufficientInfo.received,
+      required: insufficientInfo.required
+    };
+  }
+
+  return { paid: false };
 }
 
 // ================= МАРШРУТЫ =================
@@ -286,25 +307,28 @@ app.post("/api/verify-ticket", async (req, res) => {
   let order = orderId ? orders.get(orderId) : null;
 
   if (!order) {
-    const amount = ZONE_PRICES[zone] || 16;
+    const amount = ZONE_PRICES[zone];
+    if (!amount) {
+      return res.status(400).json({ paid: false, error: "Неверная зона билета" });
+    }
+    const fallbackId = "ORD-" + crypto.randomBytes(4).toString("hex").toUpperCase();
     order = {
-      id: orderId || "ORD-FALLBACK",
+      id: fallbackId,
       tag: String(req.body.tag || ""),
-      zone: zone || "MAIN_HALL",
+      zone,
       amount,
       nick: cleanNick,
       status: "PENDING",
-      createdAt: Date.now() - 60_000,
+      createdAt: Date.now() - 10_000,
       ticketCode: null
     };
     orders.set(order.id, order);
   }
 
-  const paid = await checkOrderPayment(order, cleanNick);
+  const result = await checkOrderPayment(order, cleanNick);
 
   res.json({
-    paid,
-    code: order.ticketCode,
+    ...result,
     zone: order.zone,
     amount: order.amount
   });
