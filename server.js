@@ -72,13 +72,13 @@ async function fetchDeltaMineAccounts() {
       const res = await fetch("https://api.delta-mine.fun/api/bank", {
         method: "GET",
         headers: {
-          "Authorization": `Bearer ${DELTAMINE_TOKEN}`,
+          "Authorization": \`Bearer \${DELTAMINE_TOKEN}\`,
           "Accept": "application/json",
           "User-Agent": "Mozilla/5.0"
         }
       });
       if (res.status === 401 || res.status === 403) {
-        console.error(`[DeltaMine] Ошибка авторизации (${res.status})! Обновите DELTAMINE_TOKEN.`);
+        console.error(\`[DeltaMine] Ошибка авторизации (\${res.status})! Обновите DELTAMINE_TOKEN.\`);
         return cachedAccounts;
       }
       if (!res.ok) return cachedAccounts;
@@ -106,7 +106,7 @@ function parseTransfer(text) {
 
 function generateTicketCode() {
   const part = () => crypto.randomBytes(2).toString("hex").toUpperCase();
-  return `RR-${part()}-${part()}`;
+  return \`RR-\${part()}-\${part()}\`;
 }
 
 async function notifyDiscord(ticket) {
@@ -116,7 +116,7 @@ async function notifyDiscord(ticket) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        content: `🎟 **Новый билет оплачен!**\nИгрок: \`${ticket.nick}\`\nЗона: \`${ticket.zone}\` (${ticket.amount} АР)\nКод прохода: \`${ticket.code}\``
+        content: \`🎟 **Новый билет оплачен!**\\nИгрок: \\\`\${ticket.nick}\\\`\\nЗона: \\\`\${ticket.zone}\\\` (\${ticket.amount} АР)\\nКод прохода: \\\`\${ticket.code}\\\`\`
       })
     });
   } catch (e) {
@@ -148,7 +148,7 @@ async function checkOrderPayment(order, enteredNick) {
       const parsed = parseTransfer(tx.text);
       if (!parsed) continue;
 
-      const txId = `${account.id}_${tx.time}_${tx.delta}_${tx.after}`;
+      const txId = \`\${account.id}_\${tx.time}_\${tx.delta}_\${tx.after}\`;
       if (usedTxIds.has(txId)) continue;
 
       const hasTagInComment = Boolean(order.tag && parsed.comment.toUpperCase().includes(order.tag));
@@ -185,7 +185,7 @@ async function checkOrderPayment(order, enteredNick) {
   return { paid: false };
 }
 
-// Раздаём HTML, CSS, JS и картинку вкладки
+// Статика
 app.get("/", (req, res) => {
   const file = path.join(__dirname, "index.html");
   if (fs.existsSync(file)) return res.sendFile(file);
@@ -208,6 +208,15 @@ app.get("/favicon.png", (req, res) => {
   const file = path.join(__dirname, "favicon.png");
   if (fs.existsSync(file)) return res.sendFile(file);
   res.sendStatus(404);
+});
+
+// Безопасная лента последних покупателей (только ник и зона, без кодов!)
+app.get("/api/public/attendees", (req, res) => {
+  const recent = soldTickets.slice(-20).reverse().map(t => ({
+    nick: t.nick,
+    zone: t.zone
+  }));
+  res.json({ attendees: recent });
 });
 
 app.post("/api/orders", (req, res) => {
@@ -266,5 +275,5 @@ app.get("/api/admin/tickets", (req, res) => {
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`🚀 Сервер VIPERR запущен на порту ${PORT}`);
+  console.log(\`🚀 Сервер VIPERR запущен на порту \${PORT}\`);
 });
