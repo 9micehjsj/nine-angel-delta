@@ -9,10 +9,10 @@ const EVENT_CONFIG = {
 };
 
 const ZONES = {
-  MAIN_HALL: { key: "MAIN_HALL", title: "ОБЫЧНЫЙ ЗАЛ (МОШПИТ)", floor: "1 ЯРУС · ПЕРЕД СЦЕНОЙ", priceNum: 16, priceText: "16 АР", color: "#38bdf8" },
-  SIDE_LEFT: { key: "SIDE_LEFT", title: "ЛЕВЫЙ БОКОВОЙ", floor: "2 ЯРУС · СЛЕВА", priceNum: 24, priceText: "24 АР", color: "#e11d48" },
-  SIDE_RIGHT: { key: "SIDE_RIGHT", title: "ПРАВЫЙ БОКОВОЙ", floor: "2 ЯРУС · СПРАВА", priceNum: 24, priceText: "24 АР", color: "#e11d48" },
-  VIP: { key: "VIP", title: "VIP ЛОЖА", floor: "2 ЯРУС · ПО ЦЕНТРУ", priceNum: 32, priceText: "32 АР", color: "#f59e0b" }
+  MAIN_HALL: { key: "MAIN_HALL", short: "МОШПИТ", title: "ОБЫЧНЫЙ ЗАЛ (МОШПИТ)", floor: "1 ЯРУС · ПЕРЕД СЦЕНОЙ", priceNum: 16, priceText: "16 АР", color: "#38bdf8" },
+  SIDE_LEFT: { key: "SIDE_LEFT", short: "БОКОВОЙ", title: "ЛЕВЫЙ БОКОВОЙ", floor: "2 ЯРУС · СЛЕВА", priceNum: 24, priceText: "24 АР", color: "#e11d48" },
+  SIDE_RIGHT: { key: "SIDE_RIGHT", short: "БОКОВОЙ", title: "ПРАВЫЙ БОКОВОЙ", floor: "2 ЯРУС · СПРАВА", priceNum: 24, priceText: "24 АР", color: "#e11d48" },
+  VIP: { key: "VIP", short: "VIP", title: "VIP ЛОЖА", floor: "2 ЯРУС · ПО ЦЕНТРУ", priceNum: 32, priceText: "32 АР", color: "#f59e0b" }
 };
 
 document.getElementById('hudServerIp').textContent = EVENT_CONFIG.serverIp;
@@ -21,20 +21,101 @@ document.getElementById('modalBankTarget').textContent = EVENT_CONFIG.bankRecipi
 document.getElementById('openDeltaBankBtn').href = EVENT_CONFIG.deltaBankUrl;
 
 /* ======================================================================
-   ПЕРЕКЛЮЧАТЕЛЬ ТЕМЫ САЙТА (RED / CHROME / ICE)
+   ТЕМЫ САЙТА (В Т.Ч. НГ ТЕМА СО СНЕГОМ), СТИЛЬ PNG-БИЛЕТА И НАСТРОЙКИ
    ====================================================================== */
-document.querySelectorAll('.theme-pill').forEach(pill => {
-  pill.addEventListener('click', () => {
-    document.querySelectorAll('.theme-pill').forEach(p => p.classList.remove('active'));
-    pill.classList.add('active');
-    document.body.classList.remove('theme-chrome', 'theme-diamond');
-    if (pill.dataset.theme === 'chrome') document.body.classList.add('theme-chrome');
-    if (pill.dataset.theme === 'diamond') document.body.classList.add('theme-diamond');
+const settingsModal = document.getElementById('settingsModal');
+const snowCanvas = document.getElementById('snowCanvas');
+const snowCtx = snowCanvas.getContext('2d');
+let snowRaf = null;
+let snowflakes = [];
+let sparksEnabled = true;
+let currentTicketStyle = localStorage.getItem('viperr_ticket_style') || 'black';
+
+function initSnowflakes() {
+  snowCanvas.width = window.innerWidth;
+  snowCanvas.height = window.innerHeight;
+  snowflakes = Array.from({ length: 34 }, () => ({
+    x: Math.random() * snowCanvas.width,
+    y: Math.random() * snowCanvas.height,
+    r: 1.2 + Math.random() * 2.2,
+    vy: 0.7 + Math.random() * 1.1,
+    vx: (Math.random() - 0.5) * 0.5
+  }));
+}
+
+function stepSnow() {
+  if (!document.body.classList.contains('theme-newyear')) {
+    snowRaf = null;
+    return;
+  }
+  snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+  snowCtx.fillStyle = 'rgba(224, 242, 254, 0.78)';
+  for (const s of snowflakes) {
+    s.y += s.vy;
+    s.x += s.vx;
+    if (s.y > snowCanvas.height) { s.y = -4; s.x = Math.random() * snowCanvas.width; }
+    if (s.x > snowCanvas.width) s.x = 0;
+    if (s.x < 0) s.x = snowCanvas.width;
+    snowCtx.beginPath();
+    snowCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    snowCtx.fill();
+  }
+  snowRaf = requestAnimationFrame(stepSnow);
+}
+
+function applySiteTheme(theme) {
+  document.body.classList.remove('theme-chrome', 'theme-diamond', 'theme-newyear');
+  if (theme === 'chrome') document.body.classList.add('theme-chrome');
+  if (theme === 'diamond') document.body.classList.add('theme-diamond');
+  if (theme === 'newyear') {
+    document.body.classList.add('theme-newyear');
+    initSnowflakes();
+    if (!snowRaf) snowRaf = requestAnimationFrame(stepSnow);
+  }
+  document.querySelectorAll('.setting-card-btn[data-theme]').forEach(b => {
+    b.classList.toggle('active', b.dataset.theme === theme);
+  });
+  localStorage.setItem('viperr_site_theme', theme);
+}
+
+function applyTicketStyle(style) {
+  currentTicketStyle = style;
+  localStorage.setItem('viperr_ticket_style', style);
+  document.querySelectorAll('.tstyle-btn[data-tstyle], .setting-card-btn[data-tstyle]').forEach(b => {
+    b.classList.toggle('active', b.dataset.tstyle === style);
+  });
+}
+
+document.querySelectorAll('.setting-card-btn[data-theme]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    applySiteTheme(btn.dataset.theme);
+    showToast(`ТЕМА: ${btn.dataset.theme.toUpperCase()}`);
   });
 });
 
+document.querySelectorAll('.tstyle-btn[data-tstyle], .setting-card-btn[data-tstyle]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    applyTicketStyle(btn.dataset.tstyle);
+    showToast(`СТИЛЬ БИЛЕТА: ${btn.dataset.tstyle.toUpperCase()}`);
+  });
+});
+
+const sparksToggleBtn = document.getElementById('sparksToggleBtn');
+sparksToggleBtn.addEventListener('click', () => {
+  sparksEnabled = !sparksEnabled;
+  sparksToggleBtn.textContent = sparksEnabled ? 'ВКЛ' : 'ВЫКЛ';
+  sparksToggleBtn.classList.toggle('active', sparksEnabled);
+});
+
+document.getElementById('openSettingsBtn').addEventListener('click', () => settingsModal.classList.add('open'));
+document.getElementById('closeSettingsBtn').addEventListener('click', () => settingsModal.classList.remove('open'));
+settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
+
+applySiteTheme(localStorage.getItem('viperr_site_theme') || 'crimson');
+applyTicketStyle(currentTicketStyle);
+
 /* ======================================================================
-   БЕЗОПАСНЫЙ GPU-КУРСОР (НЕ ЛАГАЕТ И НЕ ПРОПАДАЕТ) + 3D НАКЛОН ЗВЕЗДЫ
+   БЕЗОПАСНЫЙ GPU-КУРСОР, БЛИК НА КАРТОЧКАХ И ИСКРЫ ПРИ КЛИКАХ
    ====================================================================== */
 const cursor = document.getElementById('cursor');
 const cursorRing = document.getElementById('cursorRing');
@@ -42,36 +123,25 @@ const heroEmblem = document.getElementById('heroEmblem');
 const isDesktopPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 let mouseX = -100, mouseY = -100, ringX = -100, ringY = -100;
-let ringAnimating = false;
-let tiltTicking = false;
-let cursorActivated = false;
+let ringAnimating = false, tiltTicking = false, cursorActivated = false;
 
 function stepRing() {
   ringX += (mouseX - ringX) * 0.22;
   ringY += (mouseY - ringY) * 0.22;
   cursorRing.style.transform = `translate3d(${ringX - 17}px, ${ringY - 17}px, 0)`;
-  if (Math.abs(mouseX - ringX) > 0.3 || Math.abs(mouseY - ringY) > 0.3) {
-    requestAnimationFrame(stepRing);
-  } else {
-    ringAnimating = false;
-  }
+  if (Math.abs(mouseX - ringX) > 0.3 || Math.abs(mouseY - ringY) > 0.3) requestAnimationFrame(stepRing);
+  else ringAnimating = false;
 }
 
 if (isDesktopPointer && cursor && cursorRing) {
   document.addEventListener('mousemove', (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
+    mouseX = e.clientX; mouseY = e.clientY;
     if (!cursorActivated) {
-      cursorActivated = true;
-      ringX = mouseX;
-      ringY = mouseY;
+      cursorActivated = true; ringX = mouseX; ringY = mouseY;
       document.body.classList.add('custom-cursor-ready');
     }
     cursor.style.transform = `translate3d(${mouseX - 9}px, ${mouseY - 9}px, 0)`;
-    if (!ringAnimating) {
-      ringAnimating = true;
-      requestAnimationFrame(stepRing);
-    }
+    if (!ringAnimating) { ringAnimating = true; requestAnimationFrame(stepRing); }
     if (!tiltTicking && heroEmblem && window.scrollY < window.innerHeight) {
       tiltTicking = true;
       requestAnimationFrame(() => {
@@ -89,11 +159,57 @@ function bindCursorHover(el) {
   el.addEventListener('mouseenter', () => { cursor.classList.add('hovering'); cursorRing.classList.add('hovering'); });
   el.addEventListener('mouseleave', () => { cursor.classList.remove('hovering'); cursorRing.classList.remove('hovering'); });
 }
-document.querySelectorAll('a, button, input').forEach(bindCursorHover);
+document.querySelectorAll('a, button, input, .arena-card').forEach(bindCursorHover);
+
+// Блик по граням карточек и консоли за курсором
+document.querySelectorAll('.arena-card, .terminal-wrap').forEach(card => {
+  card.addEventListener('mousemove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, { passive: true });
+});
+
+// Хромовые искры при клике
+document.addEventListener('click', (e) => {
+  if (!sparksEnabled) return;
+  for (let i = 0; i < 6; i++) {
+    const sp = document.createElement('div');
+    sp.className = 'click-spark';
+    const ang = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
+    const dist = 18 + Math.random() * 24;
+    sp.style.setProperty('--sx', e.clientX + 'px');
+    sp.style.setProperty('--sy', e.clientY + 'px');
+    sp.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+    sp.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+    document.body.appendChild(sp);
+    setTimeout(() => sp.remove(), 460);
+  }
+});
 
 /* ======================================================================
-   PRELOADER & TOAST & COPY
+   СЕКРЕТНАЯ ПАСХАЛКА: 5 КЛИКОВ ПО ЗВЕЗДЕ RR + PRELOADER + TOAST
    ====================================================================== */
+let starClicks = 0, starResetTimer = null;
+function triggerGlitchOverload(fromEasterEgg = false) {
+  document.body.classList.add('glitch-burst');
+  setTimeout(() => document.body.classList.remove('glitch-burst'), 380);
+  showToast(fromEasterEgg ? '🩸 RR OVERLOAD ACTIVATED' : '⚡ GLITCH MODE');
+  if (fromEasterEgg) {
+    printTerm('[SECRET // 5x RR CLICK] VIPERR OVERLOAD! В консоли ниже работают /nick <ник> и нейронка Double R (просто пиши текст).', 'err');
+  }
+}
+
+heroEmblem.addEventListener('click', () => {
+  starClicks++;
+  clearTimeout(starResetTimer);
+  starResetTimer = setTimeout(() => { starClicks = 0; }, 2200);
+  if (starClicks >= 5) {
+    starClicks = 0;
+    triggerGlitchOverload(true);
+  }
+});
+
 document.getElementById('enterSiteBtn').addEventListener('click', () => {
   document.getElementById('preloader').classList.add('hidden');
 });
@@ -113,232 +229,242 @@ function copyTextValue(elId, msg) {
 }
 
 /* ======================================================================
-   ПРОРАБОТАННАЯ СЦЕНА: МИКРОФОН ПО ЦЕНТРУ, СМЕНА ПО 10 СЕК, КОЛОНКИ
+   ЖИВАЯ БЕГУЩАЯ ЛЕНТА УЧАСТНИКОВ (REAL TICKETS + РОФЛ-НИКИ)
    ====================================================================== */
-const fxState = { lasers: true, beacons: true, strobe: false };
-const stageCanvas = document.getElementById('stageCanvas');
-const sctx = stageCanvas.getContext('2d');
-const micTurnBadge = document.getElementById('micTurnBadge');
+const CELEB_ROFL = [
+  { nick: "MrBeast", zone: "VIP" },
+  { nick: "PlayboiCarti", zone: "VIP" },
+  { nick: "TravisScott", zone: "MAIN_HALL" },
+  { nick: "KanyeWest", zone: "VIP" },
+  { nick: "KenCarson", zone: "MAIN_HALL" },
+  { nick: "IShowSpeed", zone: "MAIN_HALL" },
+  { nick: "DestroyLonely", zone: "SIDE_LEFT" },
+  { nick: "KaiCenat", zone: "SIDE_RIGHT" },
+  { nick: "Yeat", zone: "VIP" }
+];
 
-let stageTick = 0;
-let bassShock = 0;
-let kaiX = 480 - 44;
-let miceX = 480 + 115;
-let lastMicText = '';
-let stageVisible = true;
-
-document.querySelectorAll('.fx-chip[data-fx]').forEach(chip => {
-  chip.addEventListener('click', () => {
-    const fx = chip.dataset.fx;
-    fxState[fx] = !fxState[fx];
-    chip.classList.toggle('active', fxState[fx]);
-  });
-});
-
-document.getElementById('bassDropBtn').addEventListener('click', () => {
-  bassShock = 1;
-  showToast('⚡ BASS DROP!');
-});
-
-function drawSpeakerStack(x, yBase, pulse, isLeft) {
-  const w = 78;
-  sctx.fillStyle = '#0c0c12';
-  sctx.strokeStyle = 'rgba(255,255,255,0.45)';
-  sctx.lineWidth = 2;
-  sctx.fillRect(x, yBase - 148, w, 148);
-  sctx.strokeRect(x, yBase - 148, w, 148);
-
-  sctx.beginPath();
-  sctx.moveTo(x, yBase - 78);
-  sctx.lineTo(x + w, yBase - 78);
-  sctx.stroke();
-
-  const cx = x + w / 2;
-  const rTop = 17 + pulse * 3.5;
-  const rBot = 24 + pulse * 5;
-
-  [{ cy: yBase - 114, r: rTop }, { cy: yBase - 40, r: rBot }].forEach(sp => {
-    sctx.fillStyle = '#040406';
-    sctx.beginPath(); sctx.arc(cx, sp.cy, sp.r + 3, 0, Math.PI * 2); sctx.fill();
-    sctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    sctx.lineWidth = 1.5;
-    sctx.beginPath(); sctx.arc(cx, sp.cy, sp.r, 0, Math.PI * 2); sctx.stroke();
-    sctx.fillStyle = '#18181f';
-    sctx.beginPath(); sctx.arc(cx, sp.cy, sp.r * 0.42, 0, Math.PI * 2); sctx.fill();
-  });
-
-  if (bassShock > 0.05) {
-    const waveR = (1 - bassShock) * 90 + pulse * 26;
-    sctx.strokeStyle = `rgba(225,29,72,${bassShock * 0.6})`;
-    sctx.lineWidth = 2;
-    sctx.beginPath();
-    sctx.arc(cx, yBase - 70, 35 + waveR, isLeft ? -0.9 : Math.PI - 0.9, isLeft ? 0.9 : Math.PI + 0.9);
-    sctx.stroke();
-  }
+function zoneBadgeInfo(zoneKey) {
+  if (zoneKey === 'VIP') return { cls: 'vip', label: 'VIP' };
+  if (zoneKey === 'SIDE_LEFT' || zoneKey === 'SIDE_RIGHT') return { cls: 'side', label: 'БОКОВОЙ' };
+  return { cls: 'main', label: 'МОШПИТ' };
 }
 
-function drawArtist(x, floorY, isSinging, isKai, tick) {
-  const bounce = isSinging ? Math.abs(Math.sin(tick * 5.2)) * 5 : Math.abs(Math.sin(tick * 2.4 + (isKai ? 0 : 1.5))) * 3;
-  const y = floorY - bounce;
-  const accent = isKai ? '#38bdf8' : '#e11d48';
+async function loadAttendeesTicker() {
+  let realAttendees = [];
+  try {
+    const res = await fetch(`${EVENT_CONFIG.verifyApiUrl}/public/attendees`);
+    if (res.ok) {
+      const data = await res.json();
+      realAttendees = data.attendees || [];
+    }
+  } catch {}
 
-  sctx.fillStyle = '#09090d';
-  sctx.strokeStyle = isSinging ? accent : 'rgba(255,255,255,0.35)';
-  sctx.lineWidth = 1.4;
-  sctx.fillRect(x - 10, y - 24, 9, 24);
-  sctx.fillRect(x + 1, y - 24, 9, 24);
-  sctx.strokeRect(x - 10, y - 24, 9, 24);
-  sctx.strokeRect(x + 1, y - 24, 9, 24);
+  const combined = [...realAttendees, ...CELEB_ROFL];
+  const pillsHtml = combined.map(item => {
+    const b = zoneBadgeInfo(item.zone);
+    const safe = String(item.nick || 'Steve').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) || 'Steve';
+    return `<span class="attendee-pill"><img src="https://mc-heads.net/avatar/${encodeURIComponent(safe)}/24" loading="lazy" alt="" onerror="this.style.display='none'"/><b>${safe}</b><span class="attendee-zone ${b.cls}">${b.label}</span></span>`;
+  }).join('');
 
-  sctx.fillStyle = '#050508';
-  sctx.fillRect(x - 13, y - 54, 26, 30);
-  sctx.strokeRect(x - 13, y - 54, 26, 30);
-  sctx.fillStyle = isSinging ? '#ffffff' : '#52525b';
-  sctx.fillRect(x - 1, y - 50, 2, 20);
-
-  sctx.fillStyle = '#09090d';
-  if (isSinging) {
-    const armDir = isKai ? 1 : -1;
-    sctx.fillRect(x + (armDir > 0 ? 12 : -24), y - 50, 12, 7);
-    sctx.strokeRect(x + (armDir > 0 ? 12 : -24), y - 50, 12, 7);
-  } else {
-    sctx.fillRect(x - 19, y - 50, 6, 20);
-    sctx.fillRect(x + 13, y - 50, 6, 20);
-  }
-
-  sctx.fillStyle = '#111117';
-  sctx.fillRect(x - 10, y - 74, 20, 20);
-  sctx.strokeRect(x - 10, y - 74, 20, 20);
-  sctx.fillStyle = isKai ? '#020203' : '#18181b';
-  sctx.fillRect(x - 11, y - 78, 22, 7);
-  sctx.fillStyle = isSinging ? '#ffffff' : accent;
-  sctx.fillRect(x - 6, y - 66, 4, 3);
-  sctx.fillRect(x + 2, y - 66, 4, 3);
-
-  sctx.font = 'bold 11px "JetBrains Mono", monospace';
-  sctx.textAlign = 'center';
-  sctx.fillStyle = isSinging ? '#ffffff' : '#71717a';
-  sctx.fillText(isKai ? 'KAI ANGEL' : '9MICE', x, y - 88);
-
-  if (isSinging) {
-    const noteY = y - 102 - ((tick * 18) % 24);
-    sctx.fillStyle = accent;
-    sctx.font = 'bold 14px monospace';
-    sctx.fillText('♪', x + Math.sin(tick * 3) * 8, noteY);
-  }
-  sctx.textAlign = 'left';
+  const track = document.getElementById('attendeesTrack');
+  track.innerHTML = pillsHtml + pillsHtml;
 }
-
-function drawStage() {
-  if (stageVisible) {
-    const w = stageCanvas.width, h = stageCanvas.height;
-    stageTick += 0.032;
-    bassShock *= 0.92;
-
-    const pulse = 0.25 + Math.abs(Math.sin(stageTick * 2.4)) * (0.55 + bassShock * 0.6);
-
-    const sec = Math.floor(Date.now() / 1000);
-    const cycle = sec % 20;
-    const activeSinger = cycle < 10 ? 0 : 1;
-    const secLeft = 10 - (cycle % 10);
-    const singerName = activeSinger === 0 ? 'KAI ANGEL' : '9MICE';
-    const badgeTxt = `🎤 ПОЁТ: ${singerName} (${secLeft}s)`;
-    if (badgeTxt !== lastMicText) {
-      lastMicText = badgeTxt;
-      micTurnBadge.textContent = badgeTxt;
-    }
-
-    sctx.fillStyle = '#030306';
-    sctx.fillRect(0, 0, w, h);
-
-    if (fxState.strobe && Math.sin(stageTick * 15) > 0.82) {
-      sctx.fillStyle = 'rgba(255,255,255,0.1)';
-      sctx.fillRect(0, 0, w, h);
-    }
-
-    if (fxState.beacons) {
-      [180, 320, 640, 780].forEach((bx, idx) => {
-        const bw = 9 + pulse * 8;
-        sctx.fillStyle = idx % 2 === 0 ? `rgba(255,255,255,${0.12 + pulse * 0.22})` : `rgba(56,189,248,${0.12 + pulse * 0.22})`;
-        sctx.fillRect(bx - bw / 2, 0, bw, h - 42);
-      });
-    }
-
-    if (fxState.lasers) {
-      [w * 0.28, w * 0.5, w * 0.72].forEach((ox, i) => {
-        for (let j = -1; j <= 1; j++) {
-          const angle = Math.sin(stageTick * (1.1 + i * 0.2) + j) * 0.78;
-          sctx.strokeStyle = activeSinger === 0 ? `rgba(56,189,248,${0.18 + pulse * 0.35})` : `rgba(225,29,72,${0.22 + pulse * 0.38})`;
-          sctx.lineWidth = 1.4 + pulse * 1.6;
-          sctx.beginPath(); sctx.moveTo(ox, h - 44); sctx.lineTo(ox + Math.sin(angle) * 340, 0); sctx.stroke();
-        }
-      });
-    }
-
-    const scrW = 340, scrH = 112, scrX = (w - scrW) / 2, scrY = 24;
-    sctx.fillStyle = '#06060b'; sctx.fillRect(scrX, scrY, scrW, scrH);
-    sctx.strokeStyle = activeSinger === 0 ? '#38bdf8' : '#e11d48';
-    sctx.lineWidth = 2; sctx.strokeRect(scrX, scrY, scrW, scrH);
-
-    for (let b = 0; b < 22; b++) {
-      const bw = (scrW - 24) / 22;
-      const bh = 10 + Math.abs(Math.sin(stageTick * 2.8 + b * 0.55)) * 56;
-      sctx.fillStyle = activeSinger === 0 ? (b % 2 === 0 ? '#38bdf8' : '#ffffff') : (b % 2 === 0 ? '#e11d48' : '#ffffff');
-      sctx.fillRect(scrX + 12 + b * bw, scrY + scrH - 8 - bh, bw - 3, bh);
-    }
-
-    sctx.fillStyle = 'rgba(255,255,255,0.9)';
-    sctx.font = 'bold 15px Syne, sans-serif';
-    sctx.textAlign = 'center';
-    sctx.fillText(`VIPERR LIVE // ${singerName}`, w / 2, scrY + 24);
-    sctx.textAlign = 'left';
-
-    const targetKaiX = activeSinger === 0 ? w / 2 - 42 : w / 2 - 135;
-    const targetMiceX = activeSinger === 1 ? w / 2 + 42 : w / 2 + 135;
-    kaiX += (targetKaiX - kaiX) * 0.08;
-    miceX += (targetMiceX - miceX) * 0.08;
-
-    const spotX = activeSinger === 0 ? kaiX : miceX;
-    const spotGrad = sctx.createRadialGradient(spotX, h - 75, 10, spotX, h - 75, 140);
-    spotGrad.addColorStop(0, activeSinger === 0 ? 'rgba(56,189,248,0.22)' : 'rgba(225,29,72,0.24)');
-    spotGrad.addColorStop(1, 'transparent');
-    sctx.fillStyle = spotGrad;
-    sctx.beginPath(); sctx.moveTo(w / 2, 0); sctx.lineTo(spotX - 75, h - 42); sctx.lineTo(spotX + 75, h - 42); sctx.closePath(); sctx.fill();
-
-    const floorY = h - 42;
-    sctx.fillStyle = '#0b0b12'; sctx.fillRect(105, floorY, w - 210, 42);
-    sctx.strokeStyle = 'rgba(255,255,255,0.4)'; sctx.lineWidth = 1.5; sctx.strokeRect(105, floorY, w - 210, 42);
-
-    const micX = w / 2;
-    sctx.strokeStyle = '#d4d4d8'; sctx.lineWidth = 3;
-    sctx.beginPath(); sctx.moveTo(micX - 14, floorY); sctx.lineTo(micX + 14, floorY); sctx.stroke();
-    sctx.lineWidth = 2.5;
-    sctx.beginPath(); sctx.moveTo(micX, floorY); sctx.lineTo(micX, floorY - 58); sctx.stroke();
-    sctx.fillStyle = '#ffffff';
-    sctx.beginPath(); sctx.arc(micX, floorY - 61, 4.5, 0, Math.PI * 2); sctx.fill();
-
-    const waveRing = (stageTick * 18) % 22;
-    sctx.strokeStyle = activeSinger === 0 ? `rgba(56,189,248,${1 - waveRing / 22})` : `rgba(225,29,72,${1 - waveRing / 22})`;
-    sctx.lineWidth = 1.5;
-    sctx.beginPath(); sctx.arc(micX, floorY - 61, 7 + waveRing, 0, Math.PI * 2); sctx.stroke();
-
-    drawArtist(kaiX, floorY, activeSinger === 0, true, stageTick);
-    drawArtist(miceX, floorY, activeSinger === 1, false, stageTick);
-    drawSpeakerStack(14, h - 6, pulse, true);
-    drawSpeakerStack(w - 92, h - 6, pulse, false);
-  }
-  requestAnimationFrame(drawStage);
-}
-
-if ('IntersectionObserver' in window) {
-  new IntersectionObserver((entries) => {
-    stageVisible = entries[0].isIntersecting;
-  }, { threshold: 0.05 }).observe(stageCanvas);
-}
-drawStage();
+loadAttendeesTicker();
+setInterval(loadAttendeesTicker, 30000);
 
 /* ======================================================================
-   ОБНОВЛЁННЫЙ МЕРЧ И БАР
+   ЭФФЕКТЫ НА СЦЕНЕ (РОЗЫ, САЛЮТ, ОГОНЬ) + СИМУЛЯТОР ВИДА С МЕСТА (POV)
+   ====================================================================== */
+const stageFxCanvas = document.getElementById('stageFxCanvas');
+const fxCtx = stageFxCanvas.getContext('2d');
+let stageParticles = [];
+let stageFxRaf = null;
+
+function spawnStageParticles(type) {
+  const w = stageFxCanvas.width, h = stageFxCanvas.height;
+  const count = type === 'firework' ? 32 : 20;
+  for (let i = 0; i < count; i++) {
+    if (type === 'rose') {
+      stageParticles.push({
+        type: 'rose', x: w * (0.15 + Math.random() * 0.7), y: h + 10,
+        vx: (Math.random() - 0.5) * 2.2, vy: -(3.2 + Math.random() * 2.8),
+        life: 1, decay: 0.013, size: 7 + Math.random() * 4
+      });
+    } else if (type === 'firework') {
+      const cx = w * (0.2 + Math.random() * 0.6), cy = h * (0.2 + Math.random() * 0.45);
+      const ang = Math.random() * Math.PI * 2, spd = 1.5 + Math.random() * 3.8;
+      const cols = ['#ffffff', '#e11d48', '#38bdf8', '#f59e0b'];
+      stageParticles.push({
+        type: 'spark', x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+        life: 1, decay: 0.02, color: cols[i % cols.length], size: 3
+      });
+    } else {
+      stageParticles.push({
+        type: 'fire', x: w * (0.1 + Math.random() * 0.8), y: h - 4,
+        vx: (Math.random() - 0.5) * 1.4, vy: -(2.0 + Math.random() * 3.2),
+        life: 1, decay: 0.022, size: 5 + Math.random() * 5
+      });
+    }
+  }
+}
+
+function stepStageFx() {
+  fxCtx.clearRect(0, 0, stageFxCanvas.width, stageFxCanvas.height);
+  stageParticles = stageParticles.filter(p => p.life > 0.02);
+  for (const p of stageParticles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.type === 'rose' || p.type === 'spark') p.vy += 0.06;
+    p.life -= p.decay;
+    fxCtx.globalAlpha = Math.max(0, p.life);
+    if (p.type === 'rose') {
+      fxCtx.fillStyle = '#22c55e';
+      fxCtx.fillRect(p.x - 1, p.y, 2, p.size);
+      fxCtx.fillStyle = '#e11d48';
+      fxCtx.beginPath(); fxCtx.arc(p.x, p.y - 2, p.size * 0.55, 0, Math.PI * 2); fxCtx.fill();
+    } else if (p.type === 'fire') {
+      fxCtx.fillStyle = p.life > 0.5 ? '#f59e0b' : '#e11d48';
+      fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); fxCtx.fill();
+    } else {
+      fxCtx.fillStyle = p.color;
+      fxCtx.fillRect(p.x, p.y, p.size, p.size);
+    }
+  }
+  fxCtx.globalAlpha = 1;
+  if (stageParticles.length > 0) stageFxRaf = requestAnimationFrame(stepStageFx);
+  else stageFxRaf = null;
+}
+
+function triggerStageEffect(type) {
+  spawnStageParticles(type);
+  if (!stageFxRaf) stageFxRaf = requestAnimationFrame(stepStageFx);
+  const msgs = { rose: '🌹 РОЗЫ ПОЛЕТЕЛИ НА СЦЕНУ!', firework: '🎆 ЗАЛП САЛЮТА!', fire: '🔥 ОГНЕННОЕ ШОУ НА СЦЕНЕ!' };
+  showToast(msgs[type] || 'ЭФФЕКТ!');
+}
+
+// Симулятор вида с места (POV)
+const povPanel = document.getElementById('povPanel');
+const povCanvas = document.getElementById('povCanvas');
+const povCtx = povCanvas.getContext('2d');
+let currentPovZone = null;
+let povRaf = null;
+let povTick = 0;
+
+function drawPovFrame() {
+  if (!povPanel.classList.contains('open') || !currentPovZone) {
+    povRaf = null;
+    return;
+  }
+  povTick += 0.04;
+  const w = povCanvas.width, h = povCanvas.height;
+  povCtx.fillStyle = '#040409';
+  povCtx.fillRect(0, 0, w, h);
+
+  // Параметры камеры в зависимости от зоны
+  const isVip = currentPovZone === 'VIP';
+  const isLeft = currentPovZone === 'SIDE_LEFT';
+  const isRight = currentPovZone === 'SIDE_RIGHT';
+  const stageW = isVip ? 380 : (isLeft || isRight ? 420 : 620);
+  const stageH = isVip ? 105 : (isLeft || isRight ? 120 : 155);
+  const shiftX = isLeft ? 95 : (isRight ? -95 : 0);
+  const stageX = (w - stageW) / 2 + shiftX;
+  const stageY = isVip ? 42 : (isLeft || isRight ? 54 : 58);
+
+  // Прожекторы от сцены
+  for (let b = -1; b <= 1; b++) {
+    const beamX = stageX + stageW * (0.5 + b * 0.28) + Math.sin(povTick + b) * 35;
+    povCtx.fillStyle = b === 0 ? 'rgba(56,189,248,0.12)' : 'rgba(225,29,72,0.12)';
+    povCtx.beginPath();
+    povCtx.moveTo(beamX - 18, stageY);
+    povCtx.lineTo(beamX - 80, h);
+    povCtx.lineTo(beamX + 80, h);
+    povCtx.lineTo(beamX + 18, stageY);
+    povCtx.closePath();
+    povCtx.fill();
+  }
+
+  // Сама сцена и экран VIPERR
+  povCtx.fillStyle = '#090910';
+  povCtx.fillRect(stageX, stageY, stageW, stageH);
+  povCtx.strokeStyle = isVip ? '#f59e0b' : 'rgba(255,255,255,0.55)';
+  povCtx.lineWidth = 2;
+  povCtx.strokeRect(stageX, stageY, stageW, stageH);
+
+  povCtx.fillStyle = '#ffffff';
+  povCtx.font = `bold ${isVip ? 22 : 30}px Syne, sans-serif`;
+  povCtx.textAlign = 'center';
+  povCtx.fillText('VIPERR LIVE', stageX + stageW / 2, stageY + stageH * 0.55);
+  povCtx.textAlign = 'left';
+
+  // Два силуэта артистов на сцене
+  const floorY = stageY + stageH;
+  [0.42, 0.58].forEach((pos, idx) => {
+    const ax = stageX + stageW * pos;
+    const bounce = Math.abs(Math.sin(povTick * 2.5 + idx)) * 4;
+    povCtx.fillStyle = idx === 0 ? '#e4e4e7' : '#e11d48';
+    povCtx.fillRect(ax - 7, floorY - 34 - bounce, 14, 34);
+  });
+
+  // Прыгающая толпа в мошпите (впереди снизу)
+  const crowdY = isVip ? h - 50 : h - 22;
+  const crowdCount = isVip ? 24 : 18;
+  for (let c = 0; c < crowdCount; c++) {
+    const cx = (w / crowdCount) * c + 14;
+    const jump = Math.abs(Math.sin(povTick * 3.2 + c * 0.9)) * (isVip ? 7 : 14);
+    povCtx.fillStyle = 'rgba(18,18,26,0.92)';
+    povCtx.fillRect(cx - 10, crowdY - 36 - jump, 20, 56);
+    povCtx.fillRect(cx - 7, crowdY - 50 - jump, 14, 14);
+  }
+
+  // Передний план (перила балкона для Боковых или золотые перила + бокал для VIP)
+  if (isLeft || isRight || isVip) {
+    povCtx.strokeStyle = isVip ? '#f59e0b' : '#e11d48';
+    povCtx.lineWidth = 4;
+    povCtx.beginPath(); povCtx.moveTo(0, h - 24); povCtx.lineTo(w, h - 24); povCtx.stroke();
+    for (let rx = 20; rx < w; rx += 65) {
+      povCtx.beginPath(); povCtx.moveTo(rx, h - 24); povCtx.lineTo(rx, h); povCtx.stroke();
+    }
+  }
+  if (isVip) {
+    // Бокал с коктейлем в углу VIP
+    povCtx.fillStyle = 'rgba(245, 158, 11, 0.85)';
+    povCtx.fillRect(w - 72, h - 52, 22, 18);
+    povCtx.fillStyle = '#e4e4e7';
+    povCtx.fillRect(w - 62, h - 34, 3, 22);
+    povCtx.fillRect(w - 70, h - 12, 18, 3);
+  }
+
+  povCtx.fillStyle = 'rgba(255,255,255,0.65)';
+  povCtx.font = '12px "JetBrains Mono", monospace';
+  povCtx.fillText(
+    isVip ? 'ПРЯМОЙ ЦАРСКИЙ ОБЗОР СВЕРХУ · КОМФОРТНАЯ ЛОЖА' :
+    (isLeft || isRight ? 'ВИД С БОКОВОЙ ТРИБУНЫ · ВЫСОКИЙ УГОЛ' : 'ПЕРВЫЕ РЯДЫ У СЦЕНЫ · СЛЭМ ВПЛОТНУЮ'),
+    16, 24
+  );
+
+  povRaf = requestAnimationFrame(drawPovFrame);
+}
+
+function openPovPreview(zoneKey) {
+  currentPovZone = zoneKey;
+  const z = ZONES[zoneKey];
+  document.getElementById('povZoneLabel').textContent = `${z.title} (${z.priceText})`;
+  document.getElementById('povZoneLabel').style.color = z.color;
+  povPanel.classList.add('open');
+  povPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!povRaf) povRaf = requestAnimationFrame(drawPovFrame);
+}
+
+document.getElementById('povBuyZoneBtn').addEventListener('click', () => {
+  if (currentPovZone) openTicketModal(currentPovZone);
+});
+document.getElementById('closePovBtn').addEventListener('click', () => {
+  povPanel.classList.remove('open');
+  currentPovZone = null;
+});
+
+/* ======================================================================
+   МЕРЧ И БАР
    ====================================================================== */
 function toggleFacility(type) {
   const drawer = document.getElementById('facilityDrawer');
@@ -360,43 +486,12 @@ function toggleFacility(type) {
 }
 
 /* ======================================================================
-   VIPERR VIBE CHECK
-   ====================================================================== */
-const VIBE_VERDICTS = [
-  "99% VIPERR READY — Kai Angel лично одобряет твой вход в мошпит.",
-  "ALL BLACK CERTIFIED — 9mice кивнул, скин подходит идеально.",
-  "100% HEAVY METAL VIBE — Скину зачтено, залетай прямо к колонкам.",
-  "94% RICK STYLE — Готов к слэму перед сценой, броня не понадобится.",
-  "VIPERR ELITE — Этот скин создан для первых рядов!"
-];
-
-document.getElementById('vibeCheckBtn').addEventListener('click', () => {
-  const nick = document.getElementById('vibeNickInput').value.trim() || '9mice';
-  const safe = nick.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) || '9mice';
-  document.getElementById('vibeHeadImg').src = `https://mc-heads.net/avatar/${encodeURIComponent(safe)}/128`;
-  const hash = [...safe].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  const verdict = VIBE_VERDICTS[hash % VIBE_VERDICTS.length];
-  document.getElementById('vibeVerdictText').innerHTML = `<strong style="color:var(--diamond)">[${safe}]</strong><br/>${verdict}`;
-  showToast(`VIBE CHECK: ${safe.toUpperCase()}`);
-});
-
-document.getElementById('vibeBuyBtn').addEventListener('click', () => {
-  const nick = document.getElementById('vibeNickInput').value.trim();
-  if (nick) mcNickInput.value = nick;
-  openTicketModal('MAIN_HALL');
-});
-
-/* ======================================================================
-   ПОКУПКА БИЛЕТА И АВТОПРОВЕРКА DELTA BANK
+   ПОКУПКА БИЛЕТА, АВТОПРОВЕРКА И СКАЧИВАНИЕ PNG (4 СТИЛЯ)
    ====================================================================== */
 const ticketModal = document.getElementById('ticketModal');
 const mcNickInput = document.getElementById('mcNickInput');
 const mcAvatarImg = document.getElementById('mcAvatarImg');
-let currentZoneKey = 'MAIN_HALL';
-let currentOrderId = null;
-let currentTransferTag = 'VPR-....';
-let generatedCode = null;
-let autoCheckTimer = null;
+let currentZoneKey = 'MAIN_HALL', currentOrderId = null, currentTransferTag = 'VPR-....', generatedCode = null, autoCheckTimer = null;
 
 function getFallbackAvatarSVG(nick) {
   const hash = [...nick].reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -420,8 +515,7 @@ function syncModalUI() {
 
   document.querySelectorAll('.tier-mini-btn').forEach(b => {
     const key = b.dataset.zoneKey;
-    const match = (key === currentZoneKey) || (key === 'SIDE_LEFT' && currentZoneKey === 'SIDE_RIGHT');
-    b.classList.toggle('active', match);
+    b.classList.toggle('active', key === currentZoneKey || (key === 'SIDE_LEFT' && currentZoneKey === 'SIDE_RIGHT'));
   });
 
   clearTimeout(avTimer);
@@ -432,11 +526,9 @@ function syncModalUI() {
 }
 
 async function syncOrderWithBackend() {
-  if (!EVENT_CONFIG.verifyApiUrl) return;
   try {
     const res = await fetch(`${EVENT_CONFIG.verifyApiUrl}/orders`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderId: currentOrderId, zone: currentZoneKey, nick: mcNickInput.value.trim() })
     });
     if (res.ok) {
@@ -452,38 +544,34 @@ async function verifyPayment(silent = false) {
   const nick = mcNickInput.value.trim();
   const z = ZONES[currentZoneKey];
   const note = document.getElementById('verifyStatusNote');
-
   if (!nick || nick.length < 2) {
     if (!silent) { showToast('СНАЧАЛА ВВЕДИ СВОЙ НИК НА DELTAMINE!'); mcNickInput.focus(); }
     return;
   }
   if (generatedCode) return;
-
   if (!silent) note.textContent = `Проверяем поступление ${z.priceText} от игрока ${nick} в банке Дельты...`;
 
   try {
     const res = await fetch(`${EVENT_CONFIG.verifyApiUrl}/verify-ticket`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderId: currentOrderId, nick, zone: z.key, tag: currentTransferTag })
     });
-
     const data = await res.json();
     if (data.paid && data.code) {
       generatedCode = data.code;
       stopAutoCheck();
       localStorage.setItem(`viperr_ticket_${z.key}_${nick.toLowerCase()}`, data.code);
-
       document.getElementById('passCodeLabel').textContent = 'ОПЛАТА ПОДТВЕРЖДЕНА! ТВОЙ КОД ПРОХОДА:';
       document.getElementById('passCodeValue').textContent = generatedCode;
       document.getElementById('passCodeValue').style.color = '#22c55e';
-      note.innerHTML = `<span style="color:#22c55e">Успешно! Поступило ${data.paidAmount || z.priceNum} АР. Скачай билет (.PNG) и покажи код на входе.</span>`;
+      note.innerHTML = `<span style="color:#22c55e">Успешно! Поступило ${data.paidAmount || z.priceNum} АР. Скачай билет (.PNG).</span>`;
       showToast('ОПЛАТА ПОДТВЕРЖДЕНА! КОД ВЫДАН');
+      loadAttendeesTicker();
     } else if (data.insufficient) {
-      note.innerHTML = `<span style="color:var(--accent)">Найден перевод на ${data.received} АР, но для этой зоны нужно минимум ${data.required} АР!</span> Сделай перевод на полную сумму.`;
-      if (!silent) showToast(`МАЛО АР: ПРИШЛО ${data.received} ИЗ ${data.required}`);
+      note.innerHTML = `<span style="color:var(--accent)">Найден перевод на ${data.received} АР, но нужно минимум ${data.required} АР!</span>`;
+      if (!silent) showToast(`МАЛО АР: ${data.received} ИЗ ${data.required}`);
     } else if (!silent) {
-      note.innerHTML = `<span style="color:var(--accent)">Перевод ${z.priceText} от ${nick} пока не найден.</span> Сайт проверяет банк автоматически каждые 5 сек.`;
+      note.innerHTML = `<span style="color:var(--accent)">Перевод ${z.priceText} от ${nick} пока не найден.</span> Сайт проверяет банк каждые 5 сек.`;
     }
   } catch {
     if (!silent) note.innerHTML = `<span style="color:var(--accent)">Ошибка связи с сервером проверки.</span>`;
@@ -493,52 +581,38 @@ async function verifyPayment(silent = false) {
 function startAutoCheck() {
   stopAutoCheck();
   autoCheckTimer = setInterval(() => {
-    if (ticketModal.classList.contains('open') && !generatedCode && mcNickInput.value.trim().length >= 2) {
-      verifyPayment(true);
-    }
+    if (ticketModal.classList.contains('open') && !generatedCode && mcNickInput.value.trim().length >= 2) verifyPayment(true);
   }, 5000);
 }
-
-function stopAutoCheck() {
-  if (autoCheckTimer) { clearInterval(autoCheckTimer); autoCheckTimer = null; }
-}
+function stopAutoCheck() { if (autoCheckTimer) { clearInterval(autoCheckTimer); autoCheckTimer = null; } }
 
 function showPreviousTicketHint() {
   const nick = mcNickInput.value.trim().toLowerCase();
   const note = document.getElementById('verifyStatusNote');
   if (!nick) return;
   const saved = localStorage.getItem(`viperr_ticket_${currentZoneKey}_${nick}`);
-  if (saved) {
-    note.innerHTML = `Оформляется новый билет. <span style="color:var(--gold)">(Ваш прошлый код для этой зоны: ${saved})</span>`;
-  } else {
-    note.textContent = 'Переведи АРы с указанного ника на счёт VipeRR (или 9mice) — оплата подтвердится автоматически через ~5 сек.';
-  }
+  note.innerHTML = saved
+    ? `Оформляется новый билет. <span style="color:var(--gold)">(Ваш прошлый код: ${saved})</span>`
+    : 'Переведи АРы с указанного ника на счёт VipeRR (или 9mice) — оплата подтвердится автоматически.';
 }
 
 async function openTicketModal(zoneKey) {
-  currentZoneKey = zoneKey || 'MAIN_HALL';
-  currentOrderId = null;
-  generatedCode = null;
+  currentZoneKey = zoneKey || 'MAIN_HALL'; currentOrderId = null; generatedCode = null;
   document.getElementById('passCodeLabel').textContent = 'КОД ПРОХОДА (ПОСЛЕ ОПЛАТЫ АР)';
   document.getElementById('passCodeValue').textContent = 'ОЖИДАНИЕ ОПЛАТЫ...';
   document.getElementById('passCodeValue').style.color = 'var(--diamond)';
-  syncModalUI();
-  showPreviousTicketHint();
+  syncModalUI(); showPreviousTicketHint();
   ticketModal.classList.add('open');
-  await syncOrderWithBackend();
-  startAutoCheck();
+  await syncOrderWithBackend(); startAutoCheck();
 }
 
 async function selectZoneInModal(zoneKey) {
-  currentZoneKey = zoneKey;
-  generatedCode = null;
+  currentZoneKey = zoneKey; generatedCode = null;
   document.getElementById('passCodeLabel').textContent = 'КОД ПРОХОДА (ПОСЛЕ ОПЛАТЫ АР)';
   document.getElementById('passCodeValue').textContent = 'ОЖИДАНИЕ ОПЛАТЫ...';
   document.getElementById('passCodeValue').style.color = 'var(--diamond)';
-  syncModalUI();
-  showPreviousTicketHint();
-  await syncOrderWithBackend();
-  startAutoCheck();
+  syncModalUI(); showPreviousTicketHint();
+  await syncOrderWithBackend(); startAutoCheck();
 }
 
 mcNickInput.addEventListener('input', () => {
@@ -546,15 +620,13 @@ mcNickInput.addEventListener('input', () => {
   document.getElementById('passCodeLabel').textContent = 'КОД ПРОХОДА (ПОСЛЕ ОПЛАТЫ АР)';
   document.getElementById('passCodeValue').textContent = 'ОЖИДАНИЕ ОПЛАТЫ...';
   document.getElementById('passCodeValue').style.color = 'var(--diamond)';
-  syncModalUI();
-  showPreviousTicketHint();
-  startAutoCheck();
+  syncModalUI(); showPreviousTicketHint(); startAutoCheck();
 });
 
 function closeTicketModal() { ticketModal.classList.remove('open'); stopAutoCheck(); }
 document.getElementById('closeModalBtn').addEventListener('click', closeTicketModal);
 ticketModal.addEventListener('click', (e) => { if (e.target === ticketModal) closeTicketModal(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTicketModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeTicketModal(); settingsModal.classList.remove('open'); } });
 document.getElementById('verifyPaymentBtn').addEventListener('click', () => verifyPayment(false));
 
 document.getElementById('downloadTicketBtn').addEventListener('click', async () => {
@@ -564,21 +636,37 @@ document.getElementById('downloadTicketBtn').addEventListener('click', async () 
   canvas.width = 1200; canvas.height = 630;
   const ctx = canvas.getContext('2d');
 
+  // 4 стиля PNG-билета
+  const palettes = {
+    black:   { bg1: '#050507', bg2: '#131318', border: 'rgba(255,255,255,0.38)', title: '#ffffff', tag: 'ALL BLACK EDITION' },
+    chrome:  { bg1: '#18181b', bg2: '#3f3f46', border: '#ffffff', title: '#f4f4f5', tag: 'LIQUID CHROME EDITION' },
+    blood:   { bg1: '#140308', bg2: '#3b0714', border: '#e11d48', title: '#ffe4e6', tag: 'BLOOD CRIMSON EDITION' },
+    newyear: { bg1: '#030816', bg2: '#0f2140', border: '#38bdf8', title: '#e0f2fe', tag: '❄ NEW YEAR EDITION ❄' }
+  };
+  const pal = palettes[currentTicketStyle] || palettes.black;
+
   const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
-  bgGrad.addColorStop(0, '#050507'); bgGrad.addColorStop(1, '#131318');
+  bgGrad.addColorStop(0, pal.bg1); bgGrad.addColorStop(1, pal.bg2);
   ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, 1200, 630);
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.strokeRect(28, 28, 1144, 574);
-  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 50px Syne, sans-serif'; ctx.fillText('VIPERR // DELTA CONCERT', 70, 112);
-  ctx.fillStyle = '#a1a1aa'; ctx.font = '20px "JetBrains Mono", monospace'; ctx.fillText('KAI ANGEL & 9MICE · DELTAMINE ARENA PASS', 70, 148);
+  ctx.strokeStyle = pal.border; ctx.lineWidth = 4; ctx.strokeRect(28, 28, 1144, 574);
+
+  if (currentTicketStyle === 'newyear') {
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+    ctx.font = '24px monospace';
+    [[60, 70], [1120, 70], [1120, 580], [60, 580]].forEach(([sx, sy]) => ctx.fillText('❄', sx, sy));
+  }
+
+  ctx.fillStyle = pal.title; ctx.font = 'bold 50px Syne, sans-serif'; ctx.fillText('VIPERR // DELTA CONCERT', 70, 112);
+  ctx.fillStyle = '#a1a1aa'; ctx.font = '19px "JetBrains Mono", monospace'; ctx.fillText(`KAI ANGEL & 9MICE · ${pal.tag}`, 70, 148);
   ctx.textAlign = 'right'; ctx.fillStyle = z.color; ctx.font = 'bold 34px "JetBrains Mono", monospace'; ctx.fillText(z.priceText, 1128, 116);
   ctx.textAlign = 'left';
 
-  ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(255,255,255,0.25)';
   ctx.beginPath(); ctx.moveTo(70, 185); ctx.lineTo(1130, 185); ctx.stroke(); ctx.setLineDash([]);
 
   const avX = 70, avY = 225, avSize = 175;
   ctx.fillStyle = '#030304'; ctx.fillRect(avX, avY, avSize, avSize);
-  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.strokeRect(avX, avY, avSize, avSize);
+  ctx.strokeStyle = pal.border; ctx.strokeRect(avX, avY, avSize, avSize);
 
   try {
     const safeNick = nick.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) || 'Steve';
@@ -593,34 +681,35 @@ document.getElementById('downloadTicketBtn').addEventListener('click', async () 
     ctx.fillStyle = '#e11d48'; ctx.fillRect(avX + 35, avY + 65, 30, 18); ctx.fillRect(avX + 110, avY + 65, 30, 18);
   }
 
-  ctx.fillStyle = '#71717a'; ctx.font = '18px "JetBrains Mono", monospace'; ctx.fillText('DELTAMINE NICKNAME', 280, 255);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '18px "JetBrains Mono", monospace'; ctx.fillText('DELTAMINE NICKNAME', 280, 255);
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px Syne, sans-serif'; ctx.fillText(nick, 280, 318);
   ctx.fillStyle = z.color; ctx.font = 'bold 26px "JetBrains Mono", monospace'; ctx.fillText(`${z.title} (${z.floor})`, 280, 372);
 
-  ctx.fillStyle = '#040406'; ctx.fillRect(70, 445, 1060, 110);
+  ctx.fillStyle = 'rgba(4,4,8,0.85)'; ctx.fillRect(70, 445, 1060, 110);
   ctx.strokeStyle = z.color; ctx.lineWidth = 2; ctx.strokeRect(70, 445, 1060, 110);
-  ctx.fillStyle = '#71717a'; ctx.font = '16px "JetBrains Mono", monospace'; ctx.fillText('ACCESS CODE (КОД ПРОХОДА НА АРЕНУ)', 100, 482);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '16px "JetBrains Mono", monospace'; ctx.fillText('ACCESS CODE (КОД ПРОХОДА НА АРЕНУ)', 100, 482);
   ctx.fillStyle = generatedCode ? '#22c55e' : '#e11d48'; ctx.font = 'bold 34px "JetBrains Mono", monospace';
   ctx.fillText(generatedCode || `ОЖИДАЕТСЯ ОПЛАТА (${currentTransferTag})`, 100, 528);
 
   const link = document.createElement('a');
-  link.download = `VIPERR-${nick}-${z.key}.png`;
+  link.download = `VIPERR-${nick}-${currentTicketStyle}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
   showToast('БИЛЕТ СКАЧАН (.PNG)');
 });
 
 /* ======================================================================
-   КОНСОЛЬ С ВЫБОРОМ ПО "/"
+   КОНСОЛЬ: КОМАНДЫ + ГЕНЕРАТОР VIPERR-НИКА (/nick) + НЕЙРОНКА ДАБЛ Р (/ask ИЛИ ТЕКСТ)
    ====================================================================== */
 const COMMANDS = [
   { cmd: "/price", desc: "Показать цены всех зон (16 / 24 / 32 АР)", hint: "PRICES" },
   { cmd: "/buy_16", desc: "Купить билет в Обычный зал (16 АР)", hint: "16 АР" },
   { cmd: "/buy_24", desc: "Купить билет на Боковой ярус (24 АР)", hint: "24 АР" },
   { cmd: "/buy_32", desc: "Купить VIP Ложу сверху (32 АР)", hint: "32 АР" },
-  { cmd: "/arena", desc: "Перейти к схеме зала и сцены сверху", hint: "MAP" },
-  { cmd: "/vibe", desc: "Перейти к проверке скина (Vibe Check)", hint: "FUN" },
-  { cmd: "/delta", desc: "Как работает автопроверка банка DeltaMine", hint: "BANK" },
+  { cmd: "/nick", desc: "Генератор готичного ника & роли (/nick Стив)", hint: "ID" },
+  { cmd: "/ask", desc: "Спросить у нейронки Double R (/ask вопрос)", hint: "RR.AI" },
+  { cmd: "/arena", desc: "Перейти к схеме зала и сцене", hint: "MAP" },
+  { cmd: "/glitch", desc: "Включить глитч-эффект", hint: "FX" },
   { cmd: "/clear", desc: "Очистить окно консоли", hint: "CLS" }
 ];
 
@@ -629,8 +718,7 @@ const termInput = document.getElementById('terminalInput');
 const slashMenu = document.getElementById('slashAutocomplete');
 const slashListContainer = document.getElementById('slashListContainer');
 const slashTriggerBtn = document.getElementById('slashTriggerBtn');
-let filteredCmds = [...COMMANDS];
-let selectedSlashIdx = 0;
+let filteredCmds = [...COMMANDS], selectedSlashIdx = 0;
 
 function printTerm(text, cls = '') {
   const div = document.createElement('div');
@@ -640,13 +728,76 @@ function printTerm(text, cls = '') {
   termOutput.scrollTop = termOutput.scrollHeight;
 }
 
-function executeSlashCommand(cmdStr) {
+// #9 Генератор Viperr-ника и роли в консоли
+function runViperrNickGen(rawNick) {
+  const base = (rawNick || '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 14) || 'Steve';
+  const leet = base.replace(/e/gi, '3').replace(/a/gi, '4').replace(/i/gi, '1');
+  const variants = [`9${base}`, `Kai_${leet}`, `xX_${base}_RR`, `orph3us_${base}`];
+  const roles = [
+    "Заведёт самый жёсткий слэм прямо у колонок",
+    "Потратит все АРы в баре до начала концерта",
+    "Будет охранять вход в VIP, хотя сам в обычном зале",
+    "Залетит в первый ряд и случайно потеряет элитры",
+    "Чистый all-black наблюдатель на втором ярусе"
+  ];
+  const hash = [...base].reduce((a, c) => a + c.charCodeAt(0), 0);
+  printTerm(`[RR.IDENTITY] Твой новый Viperr-ник: ${variants[hash % variants.length]} (или ${variants[(hash + 1) % variants.length]})`, 'ar');
+  printTerm(`[РОЛЬ НА КОНЦЕРТЕ] ${roles[hash % roles.length]}`, 'vip');
+}
+
+// #10 Тестовая нейронка в стиле Double R (с англ словами и словечками)
+function askDoubleROracle(question) {
+  const q = question.toLowerCase();
+  const openers = ["Yo, слушай сюда, в этой сууке", "Брат, no cap, на движе", "Real shit, в этом void'е", "В этой сууке только правда, listen:"];
+  const op = openers[Math.floor(Math.random() * openers.length)];
+
+  let reply = "";
+  if (q.includes("вип") || q.includes("vip") || q.includes("32")) {
+    reply = `${op} VIP за 32 АР — это pure luxury, еда фри и вид top-tier. Если есть АРы — бери even without thinking.`;
+  } else if (q.includes("мошпит") || q.includes("16") || q.includes("зал")) {
+    reply = `${op} за 16 АР в мошпите будет полный chaos и heavy metal. Если не боишься слэма — твой place прямо там.`;
+  } else if (q.includes("боков") || q.includes("24")) {
+    reply = `${op} боковые за 24 АР — это clean обзор сверху без лишнего шума. Smart выбор, for real.`;
+  } else if (q.includes("брон") || q.includes("элитр") || q.includes("незер") || q.includes("скин")) {
+    reply = `${op} zero броня, drop элитры в эндер-сундук! Только all-black rick style в этой сууке, иначе vibe упадёт.`;
+  } else if (q.includes("мерч") || q.includes("бар") || q.includes("ар")) {
+    reply = `${op} АРы решают всё — хватай голову Kai или 9mice за 10 АР и роспись за 8. Drip гарантирован, no cap.`;
+  } else if (q.includes("привет") || q.includes("ку") || q.includes("даров")) {
+    reply = `What's up! Чистый Дабл Р на связи. В этой сууке сегодня только heavy metal и 0% фейка.`;
+  } else {
+    const generic = [
+      `${op} все звёзды говорят YES — залетай на main stage, будет crazy vibe.`,
+      `${op} шансы 50/50, но с билетом на Viperr точно повезёт, for real.`,
+      `${op} даже не сомневайся — делай move прямо сейчас, пока места не разобрали, bro.`,
+      `${op} я вижу твой drip — сегодня твой день, чистый Double R одобряет.`
+    ];
+    reply = generic[Math.floor(Math.random() * generic.length)];
+  }
+
+  printTerm('[RR.AI] thinking...', 'sys');
+  setTimeout(() => {
+    printTerm(`[DOUBLE R] ${reply}`, 'err');
+  }, 260);
+}
+
+function executeSlashCommand(rawInput) {
   slashMenu.classList.remove('open');
   termInput.value = '';
-  if (!cmdStr) return;
+  const trimmed = rawInput.trim();
+  if (!trimmed) return;
 
-  printTerm(`> ${cmdStr}`, 'sys');
-  switch (cmdStr) {
+  printTerm(`> ${trimmed}`, 'sys');
+
+  if (!trimmed.startsWith('/')) {
+    askDoubleROracle(trimmed);
+    return;
+  }
+
+  const parts = trimmed.split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+  const arg = parts.slice(1).join(' ');
+
+  switch (cmd) {
     case '/price':
       printTerm('• Обычный зал (мошпит): 16 АР', 'ar');
       printTerm('• Боковые трибуны (2 ярус, без VIP-вещей): 24 АР', 'err');
@@ -655,11 +806,22 @@ function executeSlashCommand(cmdStr) {
     case '/buy_16': openTicketModal('MAIN_HALL'); printTerm('Открыто окно покупки: Обычный зал (16 АР)', 'ar'); break;
     case '/buy_24': openTicketModal('SIDE_LEFT'); printTerm('Открыто окно покупки: Боковой ярус (24 АР)', 'err'); break;
     case '/buy_32': openTicketModal('VIP'); printTerm('Открыто окно покупки: VIP Ложа (32 АР)', 'vip'); break;
+    case '/nick':
+      if (!arg) {
+        termInput.value = '/nick '; termInput.focus();
+        printTerm('Допиши свой ник после /nick (например: /nick Steve) и нажми Enter.', 'ar');
+      } else runViperrNickGen(arg);
+      break;
+    case '/ask':
+      if (!arg) {
+        termInput.value = '/ask '; termInput.focus();
+        printTerm('Допиши вопрос после /ask (либо просто напиши вопрос без слеша).', 'ar');
+      } else askDoubleROracle(arg);
+      break;
     case '/arena': document.getElementById('arena').scrollIntoView({ behavior: 'smooth' }); printTerm('Переход к схеме зала...'); break;
-    case '/vibe': document.getElementById('playground').scrollIntoView({ behavior: 'smooth' }); printTerm('Переход к Vibe Check...'); break;
-    case '/delta': printTerm(`Получатель в банке DeltaMine: ${EVENT_CONFIG.bankRecipient}. Выбери место -> введи ник -> переведи АРы -> сайт проверит перевод автоматически.`, 'sys'); break;
+    case '/glitch': triggerGlitchOverload(false); printTerm('GLITCH EXECUTED.', 'err'); break;
     case '/clear': termOutput.innerHTML = ''; break;
-    default: printTerm('Выбери команду из списка через "/"', 'err');
+    default: printTerm('Неизвестная команда. Нажми "/" для списка или задай вопрос без "/".', 'err');
   }
 }
 
@@ -682,19 +844,25 @@ function renderSlashMenu(query = '/') {
   slashMenu.classList.add('open');
 }
 
-termInput.addEventListener('focus', () => renderSlashMenu(termInput.value || '/'));
 termInput.addEventListener('input', () => {
   const val = termInput.value;
   selectedSlashIdx = 0;
-  renderSlashMenu(val.startsWith('/') ? val : '/' + val);
+  if (val.startsWith('/')) renderSlashMenu(val);
+  else slashMenu.classList.remove('open');
 });
+
 termInput.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowDown') { e.preventDefault(); selectedSlashIdx = (selectedSlashIdx + 1) % filteredCmds.length; renderSlashMenu(termInput.value || '/'); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); selectedSlashIdx = (selectedSlashIdx - 1 + filteredCmds.length) % filteredCmds.length; renderSlashMenu(termInput.value || '/'); }
-  else if (e.key === 'Enter') {
+  if (slashMenu.classList.contains('open')) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); selectedSlashIdx = (selectedSlashIdx + 1) % filteredCmds.length; renderSlashMenu(termInput.value || '/'); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); selectedSlashIdx = (selectedSlashIdx - 1 + filteredCmds.length) % filteredCmds.length; renderSlashMenu(termInput.value || '/'); return; }
+  }
+  if (e.key === 'Enter') {
     e.preventDefault();
-    if (slashMenu.classList.contains('open') && filteredCmds[selectedSlashIdx]) executeSlashCommand(filteredCmds[selectedSlashIdx].cmd);
-    else executeSlashCommand(termInput.value.trim().toLowerCase());
+    if (slashMenu.classList.contains('open') && filteredCmds[selectedSlashIdx] && termInput.value.trim().indexOf(' ') === -1) {
+      executeSlashCommand(filteredCmds[selectedSlashIdx].cmd);
+    } else {
+      executeSlashCommand(termInput.value);
+    }
   } else if (e.key === 'Escape') slashMenu.classList.remove('open');
 });
 
@@ -703,5 +871,6 @@ slashTriggerBtn.addEventListener('click', () => {
   else { termInput.value = '/'; termInput.focus(); renderSlashMenu('/'); }
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('.slash-menu-wrapper')) slashMenu.classList.remove('open'); });
+window.addEventListener('resize', () => { if (document.body.classList.contains('theme-newyear')) initSnowflakes(); });
 
 syncModalUI();
