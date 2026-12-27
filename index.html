@@ -10,32 +10,47 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Oswald:wght@500;700&family=Silkscreen:wght@400;700&family=Syne:wght@700;800&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
 </head>
-<body onselectstart="if(event.target.tagName!=='INPUT'&&event.target.tagName!=='TEXTAREA')return false;">
+<body>
+  <div class="viperr-fx-overlay" aria-hidden="true"></div>
   <canvas id="snowCanvas"></canvas>
   <div class="custom-cursor" id="cursor"></div>
   <div class="custom-cursor-ring" id="cursorRing"></div>
 
   <!-- Заставка -->
   <div id="preloader">
-    <svg class="preloader-sigil" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="preChromeA" x1="0" y1="0" x2="160" y2="160" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FFFFFF"/><stop offset="35%" stop-color="#A1A1AA"/><stop offset="55%" stop-color="#27272A"/><stop offset="80%" stop-color="#F4F4F5"/><stop offset="100%" stop-color="#52525B"/>
-        </linearGradient>
-        <linearGradient id="preChromeB" x1="160" y1="0" x2="0" y2="160" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FFFFFF"/><stop offset="50%" stop-color="#3F3F46"/><stop offset="100%" stop-color="#E4E4E7"/>
-        </linearGradient>
-      </defs>
-      <circle cx="80" cy="80" r="74" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="4 6"/>
-      <path d="M80 4L90 66L156 80L90 94L80 156L70 94L4 80L70 66L80 4Z" fill="url(#preChromeA)" stroke="#FFFFFF" stroke-width="1"/>
-      <path d="M26 26L72 68L80 80L68 72L26 26ZM134 26L92 72L80 80L88 68L134 26ZM26 134L68 88L80 80L72 92L26 134ZM134 134L88 92L80 80L92 88L134 134Z" fill="url(#preChromeB)" stroke="rgba(255,255,255,0.7)" stroke-width="0.9"/>
-      <polygon points="80,46 92,68 114,80 92,92 80,114 68,92 46,80 68,68" fill="#060609" stroke="#E11D48" stroke-width="1.5"/>
-      <circle cx="80" cy="80" r="19" fill="#030304" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
-      <text x="80" y="86" text-anchor="middle" fill="#FFFFFF" font-family="UnifrakturMaguntia, serif" font-size="22">RR</text>
-    </svg>
-    <div class="preloader-title">Viperr</div>
-    <div class="preloader-sub">KAI ANGEL &amp; 9MICE // DELTA MINECRAFT CONCERT</div>
-    <button type="button" class="btn btn-accent" id="enterSiteBtn" onclick="document.getElementById('preloader').classList.add('hidden')">ENTER THE VOID</button>
+    <div class="preloader-frame">
+      <span class="hud-reticles" aria-hidden="true"></span>
+      <div class="preloader-telemetry-top">
+        <span>[ SYS.INIT // RR-DELTA ]</span>
+        <span>[ AUDIO: PLASMO VOICE ]</span>
+      </div>
+      <div class="preloader-orbit">
+        <svg class="preloader-sigil" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="preChromeA" x1="0" y1="0" x2="160" y2="160" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/><stop offset="35%" stop-color="#A1A1AA"/><stop offset="55%" stop-color="#27272A"/><stop offset="80%" stop-color="#F4F4F5"/><stop offset="100%" stop-color="#52525B"/>
+            </linearGradient>
+            <linearGradient id="preChromeB" x1="160" y1="0" x2="0" y2="160" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/><stop offset="50%" stop-color="#3F3F46"/><stop offset="100%" stop-color="#E4E4E7"/>
+            </linearGradient>
+          </defs>
+          <circle cx="80" cy="80" r="74" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="4 6"/>
+          <path d="M80 4L90 66L156 80L90 94L80 156L70 94L4 80L70 66L80 4Z" fill="url(#preChromeA)" stroke="#FFFFFF" stroke-width="1"/>
+          <path d="M26 26L72 68L80 80L68 72L26 26ZM134 26L92 72L80 80L88 68L134 26ZM26 134L68 88L80 80L72 92L26 134ZM134 134L88 92L80 80L92 88L134 134Z" fill="url(#preChromeB)" stroke="rgba(255,255,255,0.7)" stroke-width="0.9"/>
+          <polygon points="80,46 92,68 114,80 92,92 80,114 68,92 46,80 68,68" fill="#060609" stroke="#E11D48" stroke-width="1.5"/>
+          <circle cx="80" cy="80" r="19" fill="#030304" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
+          <text x="80" y="86" text-anchor="middle" fill="#FFFFFF" font-family="UnifrakturMaguntia, serif" font-size="22">RR</text>
+        </svg>
+      </div>
+      <div class="preloader-title">Viperr</div>
+      <div class="preloader-sub">KAI ANGEL &amp; 9MICE // DELTA MINECRAFT CONCERT</div>
+      <div class="preloader-divider"><span>HEAVY METAL · ALL BLACK · NO ARMOR</span></div>
+      <button type="button" class="btn btn-accent" id="enterSiteBtn">ENTER THE VOID</button>
+      <div class="preloader-telemetry-bot">
+        <span>MC.DELTA-MINE.FUN</span>
+        <span>VIPERR CULT // 2026</span>
+      </div>
+    </div>
   </div>
 
   <!-- Верхняя панель -->
@@ -47,7 +62,11 @@
     </a>
 
     <div class="hud-status">
-      <span><span class="live-dot"></span><span id="hudServerIp">MC.DELTA-MINE.FUN</span></span>
+      <span class="hud-ip-wrap">
+        <span class="live-dot"></span>
+        <span id="hudServerIp" class="selectable-text">MC.DELTA-MINE.FUN</span>
+        <button type="button" class="hud-copy-btn" id="hudCopyIpBtn" title="Копировать IP сервера">КОПИРОВАТЬ IP</button>
+      </span>
       <span>PLASMO VOICE READY</span>
     </div>
 
@@ -68,9 +87,10 @@
       </div>
 
       <div class="hero-center">
-        <h1 class="hero-artist left chrome-text glitch-hover"><span class="goth">angel may cry</span>KAI<br/>ANGEL</h1>
+        <h1 class="hero-artist left chrome-text glitch-hover"><span class="goth">angel may cry</span> KAI<br/>ANGEL</h1>
 
         <div class="hero-emblem-stage">
+          <canvas id="heroSnakesCanvas" aria-hidden="true"></canvas>
           <!-- 5 кликов подряд по звезде активируют секретную пасхалку -->
           <div class="hero-emblem-card" id="heroEmblem" title="RR">
             <div class="hero-emblem-ring"></div>
@@ -100,7 +120,7 @@
           </div>
         </div>
 
-        <h1 class="hero-artist right chrome-text glitch-hover"><span class="goth">orpheus</span>9MICE</h1>
+        <h1 class="hero-artist right chrome-text glitch-hover"><span class="goth">orpheus</span> 9MICE</h1>
       </div>
 
       <div class="hero-bottom">
@@ -118,6 +138,20 @@
     </div>
   </header>
 
+  <!-- АТМОСФЕРНАЯ БЕГУЩАЯ СТРОКА-МАНИФЕСТ -->
+  <div class="manifesto-bar" aria-label="Манифест концерта">
+    <div class="manifesto-track">
+      <span>VIPERR CULT // HEAVY METAL // ALL BLACK DRESS CODE // NO ARMOR · NO ELYTRA // PLASMO VOICE READY</span>
+      <span class="manifesto-sep">✦</span>
+      <span>VIPERR CULT // HEAVY METAL // ALL BLACK DRESS CODE // NO ARMOR · NO ELYTRA // PLASMO VOICE READY</span>
+      <span class="manifesto-sep">✦</span>
+      <span>VIPERR CULT // HEAVY METAL // ALL BLACK DRESS CODE // NO ARMOR · NO ELYTRA // PLASMO VOICE READY</span>
+      <span class="manifesto-sep">✦</span>
+      <span>VIPERR CULT // HEAVY METAL // ALL BLACK DRESS CODE // NO ARMOR · NO ELYTRA // PLASMO VOICE READY</span>
+      <span class="manifesto-sep">✦</span>
+    </div>
+  </div>
+
   <!-- ЖИВАЯ БЕГУЩАЯ ЛЕНТА УЧАСТНИКОВ (из tickets.json + рофл-ники) -->
   <div class="attendees-bar">
     <div class="attendees-label">УЖЕ В СПИСКЕ</div>
@@ -132,6 +166,57 @@
       <div class="section-kicker">01 // ПЛАН КОНЦЕРТНОГО ЗАЛА &amp; БИЛЕТЫ</div>
       <h2 class="section-title chrome-text">СЦЕНА И ВЫБОР ЗОНЫ</h2>
 
+      <!-- ИНФОРМАЦИЯ ДЛЯ ГОСТЕЙ КОНЦЕРТА (данные подставляются из EVENT_CONFIG) -->
+      <div class="event-info-panel" id="eventInfoPanel">
+        <span class="hud-reticles" aria-hidden="true"></span>
+        <div class="event-info-head">
+          <span>[ BRIEFING // ПАМЯТКА ДЛЯ ГОСТЕЙ КОНЦЕРТА ]</span>
+          <span style="color:var(--accent)">READ BEFORE ENTRY</span>
+        </div>
+        <div class="event-info-grid">
+          <div class="event-info-card">
+            <div class="event-info-label">ДАТА И ВРЕМЯ</div>
+            <div class="event-info-val" id="eventDateVal">—</div>
+            <div class="event-info-sub" id="eventDoorsVal">—</div>
+          </div>
+
+          <div class="event-info-card">
+            <div class="event-info-label">СЕРВЕР И ВЕРСИЯ</div>
+            <div class="event-info-val-row">
+              <span class="event-info-val selectable-text" id="eventIpVal">MC.DELTA-MINE.FUN</span>
+              <button type="button" class="mini-copy-btn" id="copyEventIpBtn">КОПИРОВАТЬ</button>
+            </div>
+            <div class="event-info-sub" id="eventVersionVal">—</div>
+          </div>
+
+          <div class="event-info-card">
+            <div class="event-info-label">ВХОД НА АРЕНУ И ЗВУК</div>
+            <div class="event-info-val-row">
+              <span class="event-info-val selectable-text" id="eventWarpVal" style="color:var(--diamond)">/warp —</span>
+              <button type="button" class="mini-copy-btn" id="copyEventWarpBtn">КОПИРОВАТЬ</button>
+            </div>
+            <div class="event-info-sub" id="eventVoiceVal">—</div>
+          </div>
+
+          <div class="event-info-card">
+            <div class="event-info-label">ДРЕСС-КОД И ПРАВИЛА</div>
+            <div class="event-info-val" id="eventDressCodeVal" style="color:#fff">ALL BLACK</div>
+            <div class="event-info-sub" id="eventRulesVal">—</div>
+          </div>
+
+          <div class="event-info-card">
+            <div class="event-info-label">ОРГАНИЗАТОР / ПОДДЕРЖКА</div>
+            <div class="event-info-val selectable-text" id="eventSupportVal">—</div>
+            <div class="event-info-sub">Пишите, если возникнут вопросы по билету или переводу.</div>
+          </div>
+
+          <div class="event-info-card event-info-warn">
+            <div class="event-info-label" style="color:var(--accent)">ВАЖНОЕ ПРАВИЛО ОПЛАТЫ</div>
+            <div class="event-info-val" id="eventPayRuleVal" style="font-size:.76rem; line-height:1.45;">—</div>
+          </div>
+        </div>
+      </div>
+
       <div class="arena-architect">
         <div class="arena-legend-bar">
           <span>НАЖМИ НА ЛЮБУЮ ЗОНУ ДЛЯ ПОКУПКИ, ИЛИ «👁 ВИД» ЧТОБЫ ОЦЕНИТЬ ОБЗОР С МЕСТА</span>
@@ -142,17 +227,13 @@
           </div>
         </div>
 
-        <!-- Компактная стильная сцена с кнопками эффектов (розы, салют, огонь) -->
+        <!-- Главная сцена с 3D-змеями-стражами -->
         <div class="stage-banner" id="stageBanner">
-          <canvas id="stageFxCanvas" width="900" height="150"></canvas>
+          <span class="hud-reticles" aria-hidden="true"></span>
+          <canvas id="stageSnakesCanvas" aria-hidden="true"></canvas>
           <div class="stage-banner-content">
             <div class="stage-banner-title chrome-text">MAIN STAGE // СЦЕНА</div>
             <div style="font-size:.64rem; letter-spacing:.24em; color:#d4d4d8;">KAI ANGEL &amp; 9MICE · ПРЯМО ПЕРЕД МОШПИТОМ</div>
-            <div class="stage-throw-row">
-              <button type="button" class="throw-btn" onclick="triggerStageEffect('rose')">🌹 КИНУТЬ РОЗУ</button>
-              <button type="button" class="throw-btn" onclick="triggerStageEffect('firework')">🎆 САЛЮТ</button>
-              <button type="button" class="throw-btn" onclick="triggerStageEffect('fire')">🔥 ОГОНЬ НА СЦЕНУ</button>
-            </div>
           </div>
         </div>
 
@@ -169,43 +250,49 @@
         </div>
 
         <div class="arena-floor-grid">
-          <div role="button" tabindex="0" class="arena-card elevated side-wing side-left" onclick="openTicketModal('SIDE_LEFT')">
-            <div>
+          <div class="arena-card elevated side-wing side-left">
+            <span class="hud-reticles" aria-hidden="true"></span>
+            <button type="button" class="card-primary-action" onclick="openTicketModal('SIDE_LEFT')" aria-label="Купить билет: Левый боковой (24 АР)"></button>
+            <div class="card-content-layer">
               <div class="zone-top-bar">
                 <span class="floor-tag f2">2 ЯРУС · СЛЕВА</span>
-                <button type="button" class="zone-pov-btn" onclick="event.stopPropagation(); openPovPreview('SIDE_LEFT')">👁 ВИД</button>
+                <button type="button" class="zone-pov-btn" onclick="openPovPreview('SIDE_LEFT')">👁 ВИД</button>
               </div>
               <div class="zone-name">ЛЕВЫЙ БОКОВОЙ</div>
               <div class="zone-desc">Боковая трибуна наверху с обзором на сцену и мошпит. <strong>Без VIP-еды и люкс-декора</strong> — чисто хороший вид.</div>
             </div>
-            <div class="zone-price-row"><span class="zone-price" style="color:var(--accent)">24 АР</span><span class="zone-cta-mini">КУПИТЬ →</span></div>
+            <div class="zone-price-row card-content-layer"><span class="zone-price" style="color:var(--accent)">24 АР</span> <span class="zone-cta-mini">КУПИТЬ →</span></div>
           </div>
 
-          <div role="button" tabindex="0" class="arena-card main-hall" onclick="openTicketModal('MAIN_HALL')">
-            <div style="width:100%;">
+          <div class="arena-card main-hall">
+            <span class="hud-reticles" aria-hidden="true"></span>
+            <button type="button" class="card-primary-action" onclick="openTicketModal('MAIN_HALL')" aria-label="Купить билет: Обычный зал мошпит (16 АР)"></button>
+            <div class="card-content-layer" style="width:100%;">
               <div class="zone-top-bar" style="justify-content:center; gap:.8rem;">
                 <span class="floor-tag f1">1 ЯРУС · ПЕРЕД СЦЕНОЙ</span>
-                <button type="button" class="zone-pov-btn" onclick="event.stopPropagation(); openPovPreview('MAIN_HALL')">👁 ВИД С МЕСТА</button>
+                <button type="button" class="zone-pov-btn" onclick="openPovPreview('MAIN_HALL')">👁 ВИД С МЕСТА</button>
               </div>
               <div class="zone-name" style="font-size:1.55rem; margin-top:.3rem;">ОБЫЧНЫЙ ЗАЛ (МОШПИТ)</div>
               <div class="zone-desc" style="max-width:440px; margin:0 auto .9rem; font-size:.78rem;">Главный танцпол вплотную к сцене и колонкам. Максимальный слэм, маяки и весь основной движ толпы.</div>
             </div>
-            <div class="zone-price-row" style="justify-content:center; gap:2rem;">
+            <div class="zone-price-row card-content-layer" style="justify-content:center; gap:2rem;">
               <span class="zone-price" style="color:var(--diamond); font-size:1.2rem;">16 АР</span>
               <span class="zone-cta-mini" style="color:var(--diamond); font-size:.72rem;">КУПИТЬ БИЛЕТ В МОШПИТ →</span>
             </div>
           </div>
 
-          <div role="button" tabindex="0" class="arena-card elevated side-wing side-right" onclick="openTicketModal('SIDE_RIGHT')">
-            <div>
+          <div class="arena-card elevated side-wing side-right">
+            <span class="hud-reticles" aria-hidden="true"></span>
+            <button type="button" class="card-primary-action" onclick="openTicketModal('SIDE_RIGHT')" aria-label="Купить билет: Правый боковой (24 АР)"></button>
+            <div class="card-content-layer">
               <div class="zone-top-bar">
                 <span class="floor-tag f2">2 ЯРУС · СПРАВА</span>
-                <button type="button" class="zone-pov-btn" onclick="event.stopPropagation(); openPovPreview('SIDE_RIGHT')">👁 ВИД</button>
+                <button type="button" class="zone-pov-btn" onclick="openPovPreview('SIDE_RIGHT')">👁 ВИД</button>
               </div>
               <div class="zone-name">ПРАВЫЙ БОКОВОЙ</div>
               <div class="zone-desc">Боковая трибуна наверху с обзором на сцену и мошпит. <strong>Без VIP-еды и люкс-декора</strong> — чисто хороший вид.</div>
             </div>
-            <div class="zone-price-row"><span class="zone-price" style="color:var(--accent)">24 АР</span><span class="zone-cta-mini">КУПИТЬ →</span></div>
+            <div class="zone-price-row card-content-layer"><span class="zone-price" style="color:var(--accent)">24 АР</span> <span class="zone-cta-mini">КУПИТЬ →</span></div>
           </div>
 
           <button type="button" class="arena-card facility merch-card" onclick="toggleFacility('merch')">
@@ -214,19 +301,21 @@
               <div class="zone-name" style="font-size:.94rem; margin-top:.35rem;">ПОКУПКА МЕРЧА</div>
               <div class="zone-desc" style="font-size:.64rem; margin-bottom:.4rem;">Головы (10 АР), щит RR (10 АР), роспись (8 АР), пластинка (10 АР).</div>
             </div>
-            <div class="zone-price-row"><span style="font-size:.6rem; color:var(--text-muted)">ОТКРЫТЬ</span><span class="zone-cta-mini">СПИСОК ↓</span></div>
+            <div class="zone-price-row"><span style="font-size:.6rem; color:var(--text-muted)">ОТКРЫТЬ</span> <span class="zone-cta-mini">СПИСОК ↓</span></div>
           </button>
 
-          <div role="button" tabindex="0" class="arena-card elevated vip-box" onclick="openTicketModal('VIP')">
-            <div style="width:100%;">
+          <div class="arena-card elevated vip-box">
+            <span class="hud-reticles" aria-hidden="true"></span>
+            <button type="button" class="card-primary-action" onclick="openTicketModal('VIP')" aria-label="Купить билет: VIP ложа (32 АР)"></button>
+            <div class="card-content-layer" style="width:100%;">
               <div class="zone-top-bar" style="justify-content:center; gap:.6rem;">
                 <span class="floor-tag fvip">2 ЯРУС · ПО ЦЕНТРУ</span>
-                <button type="button" class="zone-pov-btn" onclick="event.stopPropagation(); openPovPreview('VIP')">👁 ВИД</button>
+                <button type="button" class="zone-pov-btn" onclick="openPovPreview('VIP')">👁 ВИД</button>
               </div>
               <div class="zone-name" style="color:var(--gold); font-size:1.05rem;">VIP ЛОЖА</div>
               <div class="zone-desc" style="font-size:.66rem; margin-bottom:.5rem;">Лучший прямой обзор сверху, люкс-декор, еда и напитки.</div>
             </div>
-            <div class="zone-price-row" style="justify-content:center; gap:1.2rem;"><span class="zone-price" style="color:var(--gold); font-size:.98rem;">32 АР</span><span class="zone-cta-mini" style="color:var(--gold)">КУПИТЬ VIP →</span></div>
+            <div class="zone-price-row card-content-layer" style="justify-content:center; gap:1.2rem;"><span class="zone-price" style="color:var(--gold); font-size:.98rem;">32 АР</span> <span class="zone-cta-mini" style="color:var(--gold)">КУПИТЬ VIP →</span></div>
           </div>
 
           <button type="button" class="arena-card facility bar-card" onclick="toggleFacility('bar')">
@@ -235,7 +324,7 @@
               <div class="zone-name" style="font-size:.94rem; margin-top:.35rem;">БАР</div>
               <div class="zone-desc" style="font-size:.64rem; margin-bottom:.4rem;">Напитки, зелья скорости и закуски у правой трибуны.</div>
             </div>
-            <div class="zone-price-row"><span style="font-size:.6rem; color:var(--text-muted)">ОТКРЫТЬ</span><span class="zone-cta-mini">МЕНЮ ↓</span></div>
+            <div class="zone-price-row"><span style="font-size:.6rem; color:var(--text-muted)">ОТКРЫТЬ</span> <span class="zone-cta-mini">МЕНЮ ↓</span></div>
           </button>
         </div>
 
@@ -248,27 +337,28 @@
       <div class="bank-copy-bar">
         <div>
           <div style="font-size:.58rem; color:var(--text-muted); letter-spacing:.16em;">ПОЛУЧАТЕЛЬ ПЕРЕВОДОВ В БАНКЕ DELTAMINE</div>
-          <div id="bankNickVal" style="font-family:var(--font-pixel); font-size:.9rem; color:var(--diamond); margin-top:2px;">VipeRR</div>
+          <div id="bankNickVal" class="selectable-text" style="font-family:var(--font-pixel); font-size:.9rem; color:var(--diamond); margin-top:2px;">VipeRR</div>
         </div>
         <button type="button" class="btn btn-sm" onclick="copyTextValue('bankNickVal', 'Ник/счёт VipeRR скопирован!')">КОПИРОВАТЬ СЧЁТ</button>
       </div>
     </div>
   </section>
 
-  <!-- КОНСОЛЬ (внутри незаметно зашиты генератор Viperr-ника /nick и Дабл-Р нейро-оракул /ask или вопрос текстом) -->
+  <!-- КОНСОЛЬ -->
   <section class="bottom-console-section" id="console">
     <div class="container">
       <div class="section-kicker">02 // INTERACTIVE COMMAND LINE</div>
       <h2 class="section-title chrome-text" style="font-size:clamp(1.6rem, 3.5vw, 2.4rem); text-align:center;">VIPERR.EXE CONSOLE</h2>
       <div class="terminal-wrap">
-        <div class="terminal-bar"><span>root@viperr-delta:~# console</span><span>НАЖМИ [ / ] ИЛИ НАПИШИ СВОЙ ВОПРОС</span></div>
-        <div class="terminal-output" id="terminalOutput">
+        <span class="hud-reticles" aria-hidden="true"></span>
+        <div class="terminal-bar"><span>root@viperr-delta:~# console</span> <span>НАЖМИ [ / ] ИЛИ НАПИШИ СВОЙ ВОПРОС</span></div>
+        <div class="terminal-output selectable-text" id="terminalOutput">
           <div class="term-line sys">[SYSTEM] VIPERR × DELTAMINE TERMINAL ONLINE.</div>
           <div class="term-line ar">[TIP] Введи "/" для выбора команды — либо просто задай любой вопрос прямо в строку ниже.</div>
         </div>
         <div class="slash-menu-wrapper">
           <div class="slash-autocomplete" id="slashAutocomplete">
-            <div class="slash-head"><span>ДОСТУПНЫЕ КОМАНДЫ</span><span>↑↓ + ENTER</span></div>
+            <div class="slash-head"><span>ДОСТУПНЫЕ КОМАНДЫ</span> <span>↑↓ + ENTER</span></div>
             <div id="slashListContainer"></div>
           </div>
           <div class="terminal-input-row">
@@ -281,6 +371,9 @@
   </section>
 
   <footer>
+    <div class="footer-snake-wrap">
+      <canvas id="footerSnakeCanvas" aria-hidden="true"></canvas>
+    </div>
     <span class="footer-rr">Viperr</span>
     <div>KAI ANGEL &amp; 9MICE // DELTAMINE CONCERT</div>
   </footer>
@@ -288,26 +381,30 @@
   <!-- МОДАЛКА ПОКУПКИ БИЛЕТА + ВЫБОР СТИЛЯ PNG -->
   <div class="modal-backdrop" id="ticketModal">
     <div class="modal-box">
+      <span class="hud-reticles" aria-hidden="true"></span>
       <button type="button" class="modal-close" id="closeModalBtn">✕</button>
       <div class="section-kicker" style="margin-bottom:0.35rem;">ОФОРМЛЕНИЕ БИЛЕТА // DELTA BANK</div>
       <h3 style="font-family:var(--font-display); font-size:1.4rem; text-transform:uppercase;" id="modalHeading">ОБЫЧНЫЙ ЗАЛ · 16 АР</h3>
       <div class="modal-grid">
         <div>
           <div class="tier-switch-row">
-            <button type="button" class="tier-mini-btn active" data-zone-key="MAIN_HALL" onclick="selectZoneInModal('MAIN_HALL')">ОБЫЧНЫЙ<strong>16 АР</strong></button>
-            <button type="button" class="tier-mini-btn" data-zone-key="SIDE_LEFT" onclick="selectZoneInModal('SIDE_LEFT')">БОКОВОЙ<strong>24 АР</strong></button>
-            <button type="button" class="tier-mini-btn" data-zone-key="VIP" onclick="selectZoneInModal('VIP')">VIP (2 ЯРУС)<strong>32 АР</strong></button>
+            <button type="button" class="tier-mini-btn active" data-zone-key="MAIN_HALL" onclick="selectZoneInModal('MAIN_HALL')">ОБЫЧНЫЙ <strong>16 АР</strong></button>
+            <button type="button" class="tier-mini-btn" data-zone-key="SIDE_LEFT" onclick="selectZoneInModal('SIDE_LEFT')">БОКОВОЙ <strong>24 АР</strong></button>
+            <button type="button" class="tier-mini-btn" data-zone-key="VIP" onclick="selectZoneInModal('VIP')">VIP (2 ЯРУС) <strong>32 АР</strong></button>
           </div>
           <div class="form-group">
             <label for="mcNickInput">ТВОЙ НИК НА DELTAMINE (ДЛЯ ПРОВЕРКИ ОПЛАТЫ)</label>
             <input type="text" id="mcNickInput" class="form-input" placeholder="Введи свой ник, например: Steve" maxlength="16" autocomplete="off" />
           </div>
           <div class="form-group">
-            <label>ПЕРЕВЕДИ НА СЧЁТ В БАНКЕ ДЕЛЬТЫ</label>
-            <div style="background:#030304; border:1px solid var(--border-dim); padding:0.75rem; font-size:0.74rem; line-height:1.55;">
-              <div>Получатель: <strong style="color:#fff" id="modalBankTarget">VipeRR</strong></div>
+            <label>ПЕРЕВЕДИ НА СЧЁТ В БАНКЕ ДЕЛЬТЫ (ОДНИМ ПЕРЕВОДОМ)</label>
+            <div style="background:#030304; border:1px solid var(--border-dim); padding:0.75rem; font-size:0.74rem; line-height:1.65;">
+              <div>Получатель: <strong style="color:#fff" id="modalBankTarget" class="selectable-text">VipeRR</strong> <span style="color:var(--text-muted)">(или 9mice)</span></div>
               <div>Сумма к оплате: <strong style="color:var(--diamond); font-family:var(--font-pixel)" id="modalBankAmount">16 АР</strong></div>
-              <div>Комментарий (желательно): <strong style="color:var(--accent)" id="modalTransferTag">VPR-....</strong></div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; margin-top:.15rem;">
+                <span>Комментарий: <strong style="color:var(--accent)" id="modalTransferTag" class="selectable-text">VPR-....</strong></span>
+                <button type="button" class="mini-copy-btn" id="copyTagBtn">КОПИРОВАТЬ ТЕГ</button>
+              </div>
             </div>
           </div>
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
@@ -320,6 +417,7 @@
         </div>
         <div>
           <div class="holo-ticket">
+            <span class="hud-reticles" aria-hidden="true"></span>
             <div class="ticket-top-row">
               <div><div style="font-family:var(--font-goth); font-size:1.75rem; line-height:1;">Viperr</div><div style="font-size:0.58rem; color:var(--text-muted); letter-spacing:0.16em;">DELTA CONCERT PASS</div></div>
               <div style="text-align:right; font-size:0.66rem;"><span style="color:var(--text-muted); display:block;">ZONE PRICE</span><strong style="color:var(--diamond); font-family:var(--font-pixel); font-size:0.85rem;" id="cardPriceTag">16 АР</strong></div>
@@ -334,7 +432,10 @@
             </div>
             <div class="pass-code-box">
               <div style="font-size:0.58rem; letter-spacing:0.2em; color:var(--text-muted);" id="passCodeLabel">КОД ПРОХОДА (ПОСЛЕ ОПЛАТЫ АР)</div>
-              <div class="pass-code-value" id="passCodeValue">ОЖИДАНИЕ ОПЛАТЫ...</div>
+              <div class="pass-code-row">
+                <div class="pass-code-value selectable-text" id="passCodeValue">ОЖИДАНИЕ ОПЛАТЫ...</div>
+                <button type="button" class="mini-copy-btn" id="copyPassCodeBtn" disabled>КОПИРОВАТЬ КОД</button>
+              </div>
             </div>
           </div>
 
@@ -348,45 +449,48 @@
             </div>
           </div>
 
-          <div style="display:flex; gap:0.5rem; margin-top:0.65rem;">
+          <div style="display:flex; gap:0.5rem; margin-top:0.65rem; flex-wrap:wrap;">
             <button type="button" class="btn btn-sm" style="flex:1;" id="downloadTicketBtn">СКАЧАТЬ БИЛЕТ (.PNG)</button>
+            <button type="button" class="btn btn-sm btn-accent" style="flex:1; display:none;" id="buyAnotherTicketBtn">ОФОРМИТЬ ЕЩЁ ОДИН БИЛЕТ</button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- МОДАЛКА НАСТРОЕК ТЕМ (в т.ч. НГ тема и стиль PNG билета) -->
+  <!-- МОДАЛКА НАСТРОЕК ТЕМ -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal-box" style="max-width:480px;">
+      <span class="hud-reticles" aria-hidden="true"></span>
       <button type="button" class="modal-close" id="closeSettingsBtn">✕</button>
       <div class="section-kicker" style="margin-bottom:.35rem;">VIPERR.DELTA // SETTINGS</div>
       <h3 style="font-family:var(--font-display); font-size:1.35rem; margin-bottom:1.1rem;">ТЕМЫ И ОФОРМЛЕНИЕ</h3>
 
       <div style="font-size:.66rem; color:var(--text-muted); letter-spacing:.14em; margin-bottom:.5rem;">ТЕМА САЙТА:</div>
       <div class="settings-grid">
-        <button type="button" class="setting-card-btn active" data-theme="crimson"><span class="swatch-dot" style="background:#e11d48"></span>BLOOD RED</button>
-        <button type="button" class="setting-card-btn" data-theme="chrome"><span class="swatch-dot" style="background:#e4e4e7"></span>SILVER CHROME</button>
-        <button type="button" class="setting-card-btn" data-theme="diamond"><span class="swatch-dot" style="background:#38bdf8"></span>ICE DIAMOND</button>
-        <button type="button" class="setting-card-btn" data-theme="newyear"><span class="swatch-dot" style="background:linear-gradient(135deg,#38bdf8,#ef4444)"></span>❄ НОВЫЙ ГОД</button>
+        <button type="button" class="setting-card-btn active" data-theme="crimson"><span class="swatch-dot" style="background:#e11d48"></span> <span>BLOOD RED</span></button>
+        <button type="button" class="setting-card-btn" data-theme="chrome"><span class="swatch-dot" style="background:#e4e4e7"></span> <span>SILVER CHROME</span></button>
+        <button type="button" class="setting-card-btn" data-theme="diamond"><span class="swatch-dot" style="background:#38bdf8"></span> <span>ICE DIAMOND</span></button>
+        <button type="button" class="setting-card-btn" data-theme="newyear"><span class="swatch-dot" style="background:linear-gradient(135deg,#38bdf8,#ef4444)"></span> <span>❄ НОВЫЙ ГОД</span></button>
       </div>
 
       <div style="font-size:.66rem; color:var(--text-muted); letter-spacing:.14em; margin-bottom:.5rem;">ДИЗАЙН PNG-БИЛЕТА ПО УМОЛЧАНИЮ:</div>
       <div class="settings-grid">
-        <button type="button" class="setting-card-btn active" data-tstyle="black"><span class="swatch-dot" style="background:#18181b; border:1px solid #fff;"></span>ALL BLACK</button>
-        <button type="button" class="setting-card-btn" data-tstyle="chrome"><span class="swatch-dot" style="background:#d4d4d8"></span>CHROME EDITION</button>
-        <button type="button" class="setting-card-btn" data-tstyle="blood"><span class="swatch-dot" style="background:#be123c"></span>BLOOD RED</button>
-        <button type="button" class="setting-card-btn" data-tstyle="newyear"><span class="swatch-dot" style="background:#38bdf8"></span>❄ NEW YEAR</button>
+        <button type="button" class="setting-card-btn active" data-tstyle="black"><span class="swatch-dot" style="background:#18181b; border:1px solid #fff;"></span> <span>ALL BLACK</span></button>
+        <button type="button" class="setting-card-btn" data-tstyle="chrome"><span class="swatch-dot" style="background:#d4d4d8"></span> <span>CHROME EDITION</span></button>
+        <button type="button" class="setting-card-btn" data-tstyle="blood"><span class="swatch-dot" style="background:#be123c"></span> <span>BLOOD RED</span></button>
+        <button type="button" class="setting-card-btn" data-tstyle="newyear"><span class="swatch-dot" style="background:#38bdf8"></span> <span>❄ NEW YEAR</span></button>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; padding-top:.85rem; border-top:1px solid var(--border-dim);">
-        <span style="font-size:.74rem;">Искры при кликах мышкой</span>
-        <button type="button" class="btn btn-sm active" id="sparksToggleBtn">ВКЛ</button>
+        <span style="font-size:.72rem; color:var(--text-muted);">Искры и волна при кликах</span>
+        <span style="font-size:.66rem; font-weight:700; letter-spacing:.12em; color:var(--accent);">ВСЕГДА АКТИВНЫ</span>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toast">ГОТОВО</div>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
