@@ -250,7 +250,7 @@ document.addEventListener('click', (e) => {
 });
 
 /* ======================================================================
-   3D-СЦЕНА (THREE.JS r149): ЗМЕИ + РИМСКИЕ СТАТУИ АНГЕЛОВ "SHH" + RR FX
+   ПРОРАБОТАННЫЕ 3D-ЗМЕИ (THREE.JS r149): HERO, MAIN STAGE И FOOTER
    ====================================================================== */
 let triggerHero3DSurge = () => {};
 
@@ -265,82 +265,83 @@ let triggerHero3DSurge = () => {};
     return;
   }
 
-  function createStudioEnvTexture() {
+  // Высококонтрастная студийная HDRI-подобная карта 1024x512 для зеркального жидкого хрома
+  function buildStudioEnvCanvas() {
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 256;
+    c.width = 1024;
+    c.height = 512;
     const ctx = c.getContext('2d');
 
-    const base = ctx.createLinearGradient(0, 0, 0, 256);
-    base.addColorStop(0.0, '#181822');
-    base.addColorStop(0.45, '#040407');
-    base.addColorStop(0.55, '#09090f');
-    base.addColorStop(1.0, '#020203');
+    const base = ctx.createLinearGradient(0, 0, 0, 512);
+    base.addColorStop(0.0, '#101018');
+    base.addColorStop(0.42, '#020204');
+    base.addColorStop(0.50, '#07070b');
+    base.addColorStop(1.0, '#010102');
     ctx.fillStyle = base;
-    ctx.fillRect(0, 0, 512, 256);
+    ctx.fillRect(0, 0, 1024, 512);
 
-    const addBand = (x, y, w, h, cEdge, cMid) => {
+    const addSoftbox = (x, y, w, h, alpha = 1) => {
       const g = ctx.createLinearGradient(x, y, x, y + h);
-      g.addColorStop(0, cEdge);
-      g.addColorStop(0.5, cMid);
-      g.addColorStop(1, cEdge);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.18, `rgba(255,255,255,${alpha})`);
+      g.addColorStop(0.82, `rgba(244,244,252,${alpha})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
       ctx.fillRect(x, y, w, h);
     };
 
-    addBand(24, 12, 200, 46, 'rgba(255,255,255,0)', 'rgba(255,255,255,0.98)');
-    addBand(268, 10, 215, 40, 'rgba(255,255,255,0)', 'rgba(244,244,250,0.94)');
-    addBand(0, 106, 512, 18, 'rgba(255,255,255,0)', 'rgba(232,232,242,0.88)');
-    addBand(30, 148, 170, 14, 'rgba(255,255,255,0)', 'rgba(185,195,215,0.62)');
-    addBand(310, 150, 180, 14, 'rgba(255,255,255,0)', 'rgba(215,222,240,0.68)');
-    addBand(90, 208, 330, 24, 'rgba(255,255,255,0)', 'rgba(128,134,156,0.48)');
+    // Мощные студийные софтбоксы и горизонтальные полосы-отражатели
+    addSoftbox(40, 22, 390, 82, 0.98);
+    addSoftbox(540, 18, 430, 74, 0.96);
+    addSoftbox(0, 212, 1024, 28, 0.92);
+    addSoftbox(60, 290, 320, 22, 0.65);
+    addSoftbox(630, 296, 340, 24, 0.72);
+    addSoftbox(180, 420, 660, 36, 0.42);
 
-    const v1 = ctx.createLinearGradient(64, 0, 124, 0);
-    v1.addColorStop(0, 'rgba(255,255,255,0)');
-    v1.addColorStop(0.5, 'rgba(255,255,255,0.85)');
-    v1.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = v1;
-    ctx.fillRect(64, 30, 60, 175);
+    // Вертикальные световые колонны по бокам
+    [130, 470, 780].forEach((vx) => {
+      const vg = ctx.createLinearGradient(vx, 0, vx + 76, 0);
+      vg.addColorStop(0, 'rgba(255,255,255,0)');
+      vg.addColorStop(0.5, 'rgba(255,255,255,0.88)');
+      vg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(vx, 65, 76, 355);
+    });
 
-    const v2 = ctx.createLinearGradient(356, 0, 420, 0);
-    v2.addColorStop(0, 'rgba(255,255,255,0)');
-    v2.addColorStop(0.5, 'rgba(240,245,255,0.80)');
-    v2.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = v2;
-    ctx.fillRect(356, 26, 64, 180);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.mapping = THREE.EquirectangularReflectionMapping;
-    tex.encoding = THREE.sRGBEncoding;
-    tex.needsUpdate = true;
-    return tex;
+    return c;
   }
 
-  function createViperScaleTextures(variant = 'chrome') {
+  // Текстура ромбовидной чешуи гадюки (512x512 albedo + roughness + bump)
+  function buildViperScaleCanvases(variant = 'chrome') {
     const colorCanvas = document.createElement('canvas');
     const bumpCanvas = document.createElement('canvas');
-    colorCanvas.width = bumpCanvas.width = 256;
-    colorCanvas.height = bumpCanvas.height = 256;
+    const roughCanvas = document.createElement('canvas');
+    colorCanvas.width = bumpCanvas.width = roughCanvas.width = 512;
+    colorCanvas.height = bumpCanvas.height = roughCanvas.height = 512;
+
     const cCtx = colorCanvas.getContext('2d');
     const bCtx = bumpCanvas.getContext('2d');
+    const rCtx = roughCanvas.getContext('2d');
 
     const isSteel = variant === 'steel';
-    cCtx.fillStyle = isSteel ? '#181820' : '#4a4a56';
-    cCtx.fillRect(0, 0, 256, 256);
-    bCtx.fillStyle = '#181818';
-    bCtx.fillRect(0, 0, 256, 256);
+    cCtx.fillStyle = isSteel ? '#121218' : '#3a3a45';
+    cCtx.fillRect(0, 0, 512, 512);
+    bCtx.fillStyle = '#0f0f0f';
+    bCtx.fillRect(0, 0, 512, 512);
+    rCtx.fillStyle = '#707070';
+    rCtx.fillRect(0, 0, 512, 512);
 
-    const rows = 14;
-    const cols = 10;
-    const dx = 256 / rows;
-    const dy = 256 / cols;
+    const rows = 16;
+    const cols = 12;
+    const dx = 512 / rows;
+    const dy = 512 / cols;
 
     for (let r = -1; r <= rows; r++) {
       for (let col = -1; col <= cols; col++) {
         const cx = r * dx + (col % 2 === 0 ? 0 : dx * 0.5);
         const cy = col * dy;
 
-        const drawDiamond = (ctx, pad) => {
+        const drawScale = (ctx, pad) => {
           ctx.beginPath();
           ctx.moveTo(cx + dx * (0.58 - pad), cy);
           ctx.lineTo(cx, cy + dy * (0.54 - pad));
@@ -349,86 +350,105 @@ let triggerHero3DSurge = () => {};
           ctx.closePath();
         };
 
-        const vNorm = ((cy % 256) + 256) % 256 / 256;
-        const isBelly = vNorm > 0.36 && vNorm < 0.64;
+        const vNorm = ((cy % 512) + 512) % 512 / 512;
+        const isBelly = vNorm > 0.37 && vNorm < 0.63;
+        const chevron = ((r + Math.abs(Math.floor(col - cols * 0.5))) % 4 === 0);
 
-        const gCol = cCtx.createLinearGradient(cx - dx * 0.4, cy, cx + dx * 0.4, cy);
+        const gCol = cCtx.createLinearGradient(cx - dx * 0.42, cy, cx + dx * 0.42, cy);
         if (isBelly) {
-          gCol.addColorStop(0, isSteel ? '#626270' : '#d4d4de');
-          gCol.addColorStop(1, isSteel ? '#9090a2' : '#ffffff');
+          gCol.addColorStop(0, isSteel ? '#5c5c6c' : '#d8d8e6');
+          gCol.addColorStop(1, isSteel ? '#8e8ea2' : '#ffffff');
         } else {
-          const darkPatch = (r + Math.floor(col / 2)) % 3 === 0;
-          gCol.addColorStop(0, isSteel ? '#252530' : (darkPatch ? '#6e6e7d' : '#b8b8c8'));
-          gCol.addColorStop(1, isSteel ? (darkPatch ? '#4a4a58' : '#7f7f92') : '#f6f6fc');
+          gCol.addColorStop(0, isSteel ? '#1c1c24' : (chevron ? '#5d5d6d' : '#a8a8ba'));
+          gCol.addColorStop(1, isSteel ? (chevron ? '#444454' : '#76768a') : '#ffffff');
         }
         cCtx.fillStyle = gCol;
-        drawDiamond(cCtx, 0.06);
+        drawScale(cCtx, 0.05);
         cCtx.fill();
 
-        const gBump = bCtx.createLinearGradient(cx - dx * 0.4, cy, cx + dx * 0.4, cy);
-        gBump.addColorStop(0, '#555555');
-        gBump.addColorStop(0.7, '#d8d8d8');
+        // Рельефная выпуклая чешуйка с килем по центру
+        const gBump = bCtx.createLinearGradient(cx - dx * 0.42, cy, cx + dx * 0.42, cy);
+        gBump.addColorStop(0, '#444444');
+        gBump.addColorStop(0.65, '#dcdcdc');
         gBump.addColorStop(1, '#ffffff');
         bCtx.fillStyle = gBump;
-        drawDiamond(bCtx, 0.08);
+        drawScale(bCtx, 0.07);
         bCtx.fill();
+
+        // Зеркальный центр чешуйки
+        rCtx.fillStyle = isSteel ? '#282828' : '#181818';
+        drawScale(rCtx, 0.10);
+        rCtx.fill();
       }
     }
 
-    const colorTex = new THREE.CanvasTexture(colorCanvas);
-    colorTex.wrapS = colorTex.wrapT = THREE.RepeatWrapping;
-    colorTex.repeat.set(14, 2);
-    colorTex.encoding = THREE.sRGBEncoding;
-
-    const bumpTex = new THREE.CanvasTexture(bumpCanvas);
-    bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
-    bumpTex.repeat.set(14, 2);
-
-    return { colorTex, bumpTex };
+    return { colorCanvas, bumpCanvas, roughCanvas };
   }
 
-  const sharedEnvTexture = createStudioEnvTexture();
-  const scaleTexturesChrome = createViperScaleTextures('chrome');
-  const scaleTexturesSteel = createViperScaleTextures('steel');
+  // Текстура радиального свечения вокруг глаз гадюки
+  function buildGlowSpriteCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.3, 'rgba(255,255,255,0.65)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    return c;
+  }
+
+  const sharedEnvCanvas = buildStudioEnvCanvas();
+  const sharedGlowCanvas = buildGlowSpriteCanvas();
+  const scaleCanvasesChrome = buildViperScaleCanvases('chrome');
+  const scaleCanvasesSteel = buildViperScaleCanvases('steel');
+
   const eyeMaterialRegistry = [];
+  const eyeSpriteMaterialRegistry = [];
   const accentLightRegistry = [];
   const accentFxMaterialRegistry = [];
 
-  function createSnakeSkinMaterial(variant = 'chrome') {
-    const tex = variant === 'steel' ? scaleTexturesSteel : scaleTexturesChrome;
+  function createSnakeMaterialsForContext(variant = 'chrome') {
+    const src = variant === 'steel' ? scaleCanvasesSteel : scaleCanvasesChrome;
+    const colorTex = new THREE.CanvasTexture(src.colorCanvas);
+    const bumpTex = new THREE.CanvasTexture(src.bumpCanvas);
+    const roughTex = new THREE.CanvasTexture(src.roughCanvas);
+
+    [colorTex, bumpTex, roughTex].forEach(t => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(16, 2);
+      t.needsUpdate = true;
+    });
+    colorTex.encoding = THREE.sRGBEncoding;
+
     return new THREE.MeshStandardMaterial({
-      color: variant === 'steel' ? 0xb4b4c4 : 0xffffff,
-      map: tex.colorTex,
-      bumpMap: tex.bumpTex,
-      bumpScale: 0.028,
-      metalness: 0.90,
-      roughness: 0.18,
-      envMapIntensity: 1.65
+      color: variant === 'steel' ? 0xc2c2d4 : 0xffffff,
+      map: colorTex,
+      bumpMap: bumpTex,
+      bumpScale: 0.036,
+      roughnessMap: roughTex,
+      metalness: 0.96,
+      roughness: 0.14,
+      envMapIntensity: 1.95
     });
   }
 
   function createChromeMaterial(variant = 'chrome') {
-    if (variant === 'obsidian') {
-      return new THREE.MeshStandardMaterial({
-        color: 0x16161f,
-        metalness: 0.80,
-        roughness: 0.22,
-        envMapIntensity: 1.95
-      });
-    }
     if (variant === 'steel') {
       return new THREE.MeshStandardMaterial({
-        color: 0x454552,
-        metalness: 0.90,
-        roughness: 0.18,
-        envMapIntensity: 1.7
+        color: 0x3b3b48,
+        metalness: 0.95,
+        roughness: 0.15,
+        envMapIntensity: 1.9
       });
     }
     return new THREE.MeshStandardMaterial({
       color: 0xf4f4fa,
-      metalness: 0.94,
-      roughness: 0.12,
-      envMapIntensity: 1.85
+      metalness: 0.97,
+      roughness: 0.10,
+      envMapIntensity: 2.0
     });
   }
 
@@ -437,12 +457,28 @@ let triggerHero3DSurge = () => {};
     const mat = new THREE.MeshStandardMaterial({
       color: eyeHex,
       emissive: eyeHex,
-      emissiveIntensity: 2.9,
-      roughness: 0.08,
-      metalness: 0.12
+      emissiveIntensity: 3.2,
+      roughness: 0.06,
+      metalness: 0.1
     });
     eyeMaterialRegistry.push(mat);
     return mat;
+  }
+
+  function createEyeGlowSprite() {
+    const tex = new THREE.CanvasTexture(sharedGlowCanvas);
+    const mat = new THREE.SpriteMaterial({
+      map: tex,
+      color: getThemeEyeHex(currentSiteTheme),
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    eyeSpriteMaterialRegistry.push(mat);
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(0.45, 0.45, 1);
+    return sp;
   }
 
   update3DTheme = (theme) => {
@@ -450,6 +486,9 @@ let triggerHero3DSurge = () => {};
     for (const mat of eyeMaterialRegistry) {
       mat.color.setHex(hex);
       mat.emissive.setHex(hex);
+    }
+    for (const spMat of eyeSpriteMaterialRegistry) {
+      spMat.color.setHex(hex);
     }
     for (const light of accentLightRegistry) {
       light.color.setHex(hex);
@@ -460,11 +499,12 @@ let triggerHero3DSurge = () => {};
     }
   };
 
-  // Геометрия тела змеи (Parallel Transport Frame)
+  // Тело змеи: Parallel Transport Frame + выраженный капюшон кобры/гадюки + сужение к хвосту
   function buildViperBodyGeometry(curve, opts = {}) {
-    const tubularSegments = opts.tubularSegments || 120;
-    const radialSegments = opts.radialSegments || 20;
-    const maxRadius = opts.maxRadius || 0.105;
+    const tubularSegments = opts.tubularSegments || 132;
+    const radialSegments = opts.radialSegments || 22;
+    const maxRadius = opts.maxRadius || 0.11;
+    const hoodFactor = opts.hoodFactor !== undefined ? opts.hoodFactor : 0.42;
     const initialDorsal = (opts.initialDorsal || new THREE.Vector3(0, 1, 0)).clone().normalize();
 
     const points = [];
@@ -508,12 +548,13 @@ let triggerHero3DSurge = () => {};
       const N = normals[i];
       const B = binormals[i];
 
-      const neckPinch = 0.72 + 0.28 * Math.sin(Math.min(u / 0.12, 1) * Math.PI * 0.5);
-      const hoodFlare = 1.0 + 0.26 * Math.exp(-Math.pow((u - 0.13) / 0.08, 2));
-      const tailT = Math.max(0, (u - 0.24) / 0.76);
-      const taper = Math.pow(Math.max(0.01, 1 - tailT), 0.92);
+      const neckPinch = 0.68 + 0.32 * Math.sin(Math.min(u / 0.10, 1) * Math.PI * 0.5);
+      const hoodPulse = Math.exp(-Math.pow((u - 0.11) / 0.075, 2));
+      const hoodFlare = 1.0 + hoodFactor * 0.38 * hoodPulse;
+      const tailT = Math.max(0, (u - 0.22) / 0.78);
+      const taper = Math.pow(Math.max(0.008, 1 - tailT), 0.95);
       const baseR = i === tubularSegments ? 0.002 * maxRadius : maxRadius * neckPinch * hoodFlare * taper;
-      const hoodLateral = 1.06 + 0.34 * Math.exp(-Math.pow((u - 0.13) / 0.08, 2));
+      const hoodLateral = 1.08 + hoodFactor * hoodPulse;
 
       for (let j = 0; j <= radialSegments; j++) {
         const v = j / radialSegments;
@@ -521,8 +562,8 @@ let triggerHero3DSurge = () => {};
         const cosT = Math.cos(theta);
         const sinT = Math.sin(theta);
 
-        const ridge = cosT > 0.25 ? Math.pow(cosT, 6) * 0.20 * (1 - 0.55 * u) : 0;
-        const rN = baseR * ((cosT < 0 ? 0.80 : 0.96) + ridge) * cosT;
+        const ridge = cosT > 0.25 ? Math.pow(cosT, 6) * 0.22 * (1 - 0.55 * u) : 0;
+        const rN = baseR * ((cosT < 0 ? 0.78 : 0.95) + ridge) * cosT;
         const rB = baseR * hoodLateral * sinT;
 
         positions.push(
@@ -577,28 +618,28 @@ let triggerHero3DSurge = () => {};
   }
 
   function buildUpperSkullGeometry() {
-    const steps = 18;
-    const rad = 18;
+    const steps = 20;
+    const rad = 20;
     const cols = rad + 1;
     const positions = [];
     const indices = [];
 
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const z = -0.14 + t * 1.18;
+      const z = -0.15 + t * 1.28;
 
       let halfW;
       if (t < 0.28) {
-        halfW = 0.30 + 0.38 * Math.sin((t / 0.28) * Math.PI * 0.5);
+        halfW = 0.28 + 0.42 * Math.sin((t / 0.28) * Math.PI * 0.5);
       } else {
         const st = (t - 0.28) / 0.72;
-        halfW = 0.68 * (1 - Math.pow(st, 1.35)) + 0.08 * (1 - st);
+        halfW = 0.70 * (1 - Math.pow(st, 1.32)) + 0.08 * (1 - st);
       }
       if (t > 0.94) halfW *= Math.max(0.06, (1 - t) / 0.06);
 
       const archH = t < 0.34
-        ? 0.27 + 0.14 * (t / 0.34)
-        : 0.41 * (1 - Math.pow((t - 0.34) / 0.66, 1.15)) + 0.06;
+        ? 0.26 + 0.16 * (t / 0.34)
+        : 0.42 * (1 - Math.pow((t - 0.34) / 0.66, 1.15)) + 0.06;
 
       for (let j = 0; j <= rad; j++) {
         const theta = (j / rad) * Math.PI * 2;
@@ -610,11 +651,11 @@ let triggerHero3DSurge = () => {};
 
         if (cosT >= -0.12) {
           y = Math.max(0, cosT) * archH;
-          const browMask = Math.exp(-Math.pow((t - 0.52) / 0.16, 2));
-          const sideMask = Math.exp(-Math.pow((Math.abs(sinT) - 0.68) / 0.22, 2));
-          y += browMask * sideMask * 0.15;
-          if (t > 0.4 && Math.abs(sinT) < 0.3) {
-            y -= 0.03 * (1 - Math.abs(sinT) / 0.3);
+          const browMask = Math.exp(-Math.pow((t - 0.50) / 0.16, 2));
+          const sideMask = Math.exp(-Math.pow((Math.abs(sinT) - 0.66) / 0.22, 2));
+          y += browMask * sideMask * 0.17;
+          if (t > 0.38 && Math.abs(sinT) < 0.32) {
+            y -= 0.035 * (1 - Math.abs(sinT) / 0.32);
           }
         } else {
           y = 0.02 + (cosT + 0.12) * 0.05;
@@ -622,7 +663,7 @@ let triggerHero3DSurge = () => {};
         }
 
         if (i === 0 || i === steps) {
-          const capScale = i === 0 ? 0.52 : 0.04;
+          const capScale = i === 0 ? 0.50 : 0.04;
           x *= capScale;
           y *= capScale;
         }
@@ -657,11 +698,11 @@ let triggerHero3DSurge = () => {};
 
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const z = t * 0.92;
+      const z = t * 0.98;
       const halfW = t < 0.25
-        ? 0.34 + 0.12 * (t / 0.25)
-        : 0.46 * (1 - Math.pow((t - 0.25) / 0.75, 1.35)) + 0.05;
-      const depth = 0.14 * (1 - 0.55 * t);
+        ? 0.34 + 0.14 * (t / 0.25)
+        : 0.48 * (1 - Math.pow((t - 0.25) / 0.75, 1.35)) + 0.05;
+      const depth = 0.15 * (1 - 0.55 * t);
 
       for (let j = 0; j <= rad; j++) {
         const theta = (j / rad) * Math.PI * 2;
@@ -698,17 +739,17 @@ let triggerHero3DSurge = () => {};
   const sharedFangMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     metalness: 0.45,
-    roughness: 0.10,
-    emissive: 0x27272e
+    roughness: 0.08,
+    emissive: 0x3f3f46
   });
   const sharedTongueMat = new THREE.MeshStandardMaterial({
     color: 0xf43f5e,
-    emissive: 0xbe123c,
-    emissiveIntensity: 1.25,
-    roughness: 0.2,
-    metalness: 0.25
+    emissive: 0xe11d48,
+    emissiveIntensity: 1.45,
+    roughness: 0.18,
+    metalness: 0.2
   });
-  const sharedPupilMat = new THREE.MeshBasicMaterial({ color: 0x040406 });
+  const sharedPupilMat = new THREE.MeshBasicMaterial({ color: 0x030305 });
 
   function buildViperHeadGroup(bodyMat, headScale = 0.36) {
     const headRoot = new THREE.Group();
@@ -719,69 +760,82 @@ let triggerHero3DSurge = () => {};
     const upperSkull = new THREE.Mesh(sharedUpperSkullGeo, bodyMat);
     scaled.add(upperSkull);
 
+    // Двойные готические надбровные рога гадюки
     [-1, 1].forEach(side => {
-      const brow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.50, 6), bodyMat);
-      brow.position.set(side * 0.36, 0.28, 0.38);
-      brow.rotation.set(-Math.PI * 0.35, side * 0.26, side * -0.45);
-      brow.scale.set(0.62, 1, 0.95);
-      scaled.add(brow);
+      const browMain = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.56, 6), bodyMat);
+      browMain.position.set(side * 0.37, 0.30, 0.38);
+      browMain.rotation.set(-Math.PI * 0.35, side * 0.26, side * -0.46);
+      browMain.scale.set(0.62, 1, 0.95);
+      scaled.add(browMain);
+
+      const browSub = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 5), bodyMat);
+      browSub.position.set(side * 0.44, 0.24, 0.22);
+      browSub.rotation.set(-Math.PI * 0.38, side * 0.34, side * -0.58);
+      scaled.add(browSub);
     });
 
+    // Светящиеся глаза + ореол сияния (Sprite)
     const eyeMat = createEyeMaterial();
-    const eyeGeo = new THREE.SphereGeometry(0.105, 14, 12);
-    const pupilGeo = new THREE.BoxGeometry(0.025, 0.13, 0.042);
+    const eyeGeo = new THREE.SphereGeometry(0.11, 14, 12);
+    const pupilGeo = new THREE.BoxGeometry(0.025, 0.14, 0.044);
 
     [-1, 1].forEach(side => {
       const eyeGroup = new THREE.Group();
-      eyeGroup.position.set(side * 0.35, 0.15, 0.55);
+      eyeGroup.position.set(side * 0.36, 0.16, 0.59);
       eyeGroup.rotation.set(-0.12, side * 0.34, side * -0.18);
 
       const eyeMesh = new THREE.Mesh(eyeGeo, eyeMat);
-      eyeMesh.scale.set(0.76, 0.65, 1.42);
+      eyeMesh.scale.set(0.78, 0.65, 1.45);
       eyeGroup.add(eyeMesh);
 
       const pupil = new THREE.Mesh(pupilGeo, sharedPupilMat);
-      pupil.position.set(side * 0.068, 0, 0.025);
+      pupil.position.set(side * 0.072, 0, 0.026);
       eyeGroup.add(pupil);
+
+      const glowSprite = createEyeGlowSprite();
+      glowSprite.position.set(side * 0.09, 0, 0.04);
+      eyeGroup.add(glowSprite);
 
       scaled.add(eyeGroup);
     });
 
-    const fangGeo = new THREE.ConeGeometry(0.042, 0.29, 10);
+    // Изогнутые острые клыки (2 верхних + 2 нижних)
+    const fangGeo = new THREE.ConeGeometry(0.044, 0.32, 10);
     [-1, 1].forEach(side => {
       const fang = new THREE.Mesh(fangGeo, sharedFangMat);
-      fang.position.set(side * 0.14, -0.11, 0.75);
-      fang.rotation.set(Math.PI + 0.20, 0, side * -0.08);
+      fang.position.set(side * 0.145, -0.12, 0.80);
+      fang.rotation.set(Math.PI + 0.22, 0, side * -0.08);
       scaled.add(fang);
     });
 
     const jawPivot = new THREE.Group();
     jawPivot.position.set(0, -0.04, 0.04);
-    jawPivot.rotation.x = 0.40;
+    jawPivot.rotation.x = 0.44;
     const lowerJaw = new THREE.Mesh(sharedLowerJawGeo, bodyMat);
     jawPivot.add(lowerJaw);
 
-    const lowerToothGeo = new THREE.ConeGeometry(0.024, 0.13, 8);
+    const lowerToothGeo = new THREE.ConeGeometry(0.025, 0.14, 8);
     [-1, 1].forEach(side => {
       const lt = new THREE.Mesh(lowerToothGeo, sharedFangMat);
-      lt.position.set(side * 0.10, 0.045, 0.72);
-      lt.rotation.x = -0.14;
+      lt.position.set(side * 0.10, 0.05, 0.78);
+      lt.rotation.x = -0.15;
       jawPivot.add(lt);
     });
     scaled.add(jawPivot);
 
+    // Длинный раздвоенный язык
     const tonguePivot = new THREE.Group();
-    tonguePivot.position.set(0, -0.04, 0.45);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.72, 6), sharedTongueMat);
+    tonguePivot.position.set(0, -0.04, 0.48);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.76, 6), sharedTongueMat);
     stem.rotation.x = Math.PI * 0.5;
-    stem.position.z = 0.36;
+    stem.position.z = 0.38;
     tonguePivot.add(stem);
 
     [-1, 1].forEach(side => {
-      const fork = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.24, 6), sharedTongueMat);
+      const fork = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.26, 6), sharedTongueMat);
       fork.rotation.x = Math.PI * 0.5;
       fork.rotation.z = side * -0.48;
-      fork.position.set(side * 0.048, 0, 0.78);
+      fork.position.set(side * 0.052, 0, 0.82);
       tonguePivot.add(fork);
     });
     scaled.add(tonguePivot);
@@ -790,7 +844,7 @@ let triggerHero3DSurge = () => {};
   }
 
   function createViperFromCurve(curve, opts = {}) {
-    const skinMat = createSnakeSkinMaterial(opts.variant || 'chrome');
+    const skinMat = createSnakeMaterialsForContext(opts.variant || 'chrome');
     const { geometry, neckFrame } = buildViperBodyGeometry(curve, opts);
     const bodyMesh = new THREE.Mesh(geometry, skinMat);
 
@@ -819,278 +873,16 @@ let triggerHero3DSurge = () => {};
 
   function animateViperFace(viper, elapsed, surge = 0) {
     const p = elapsed + viper.phase;
-    viper.jawPivot.rotation.x = 0.36 + Math.sin(p * 2.1) * 0.065 + surge * 0.22;
+    viper.jawPivot.rotation.x = 0.40 + Math.sin(p * 2.2) * 0.07 + surge * 0.24;
 
     const cycle = (p * 0.58) % 1;
-    const active = cycle < 0.38 ? Math.sin((cycle / 0.38) * Math.PI) : 0;
-    const ext = Math.max(active, surge * 0.9);
-    viper.tonguePivot.scale.z = 0.32 + ext * 1.1;
+    const active = cycle < 0.40 ? Math.sin((cycle / 0.40) * Math.PI) : 0;
+    const ext = Math.max(active, surge * 0.92);
+    viper.tonguePivot.scale.z = 0.35 + ext * 1.15;
     viper.tonguePivot.rotation.x = ext > 0.15 ? Math.sin(p * 28) * 0.15 : 0;
     viper.tonguePivot.rotation.y = ext > 0.15 ? Math.cos(p * 18) * 0.10 : 0;
 
-    viper.eyeMat.emissiveIntensity = 2.7 + Math.sin(p * 3.0) * 0.45 + surge * 3.4;
-  }
-
-  /* --------------------------------------------------------------------
-     АНТИЧНЫЙ МУСКУЛИСТЫЙ АНГЕЛ НА НОСКАХ С КРЫЛЬЯМИ КАК НА ФОТО И ЖЕСТОМ "SHH"
-     -------------------------------------------------------------------- */
-  function createTaperedLimb(pA, pB, rA, rB, mat) {
-    const len = pA.distanceTo(pB);
-    const geo = new THREE.CylinderGeometry(rB, rA, len, 12);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.copy(pA).add(pB).multiplyScalar(0.5);
-    const dir = pB.clone().sub(pA).normalize();
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    return mesh;
-  }
-
-  function buildArchitecturalAngelWing(obsidianMat, chromeMat) {
-    // Точная геометрия крыла с референса: тёмный треугольный силуэт с изогнутой вершиной + хромированные вертикальные стойки
-    const wingGroup = new THREE.Group();
-
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0);                 // лопатка (y=0)
-    shape.quadraticCurveTo(-0.34, 0.14, -0.78, 0.06); // верхняя арка крыла
-    shape.lineTo(-0.92, -1.16);         // длинный острый нижний угол крыла
-    shape.quadraticCurveTo(-0.56, -0.52, -0.14, -0.20); // диагональная выемка
-    shape.closePath();
-
-    const wingGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.022,
-      bevelEnabled: true,
-      bevelThickness: 0.008,
-      bevelSize: 0.008,
-      bevelSegments: 2
-    });
-    wingGeo.translate(0, 0, -0.011);
-    const wingBackMesh = new THREE.Mesh(wingGeo, obsidianMat);
-    // Ориентируем крыло в плоскости YZ (вытянуто назад по -Z)
-    wingBackMesh.rotation.y = Math.PI * 0.5;
-    wingGroup.add(wingBackMesh);
-
-    // Яркий серебристо-белый хром-гребень по верхнему изгибу крыла
-    const topArchCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.0, 0.02),
-      new THREE.Vector3(0, 0.09, -0.34),
-      new THREE.Vector3(0, 0.08, -0.68),
-      new THREE.Vector3(0, -0.04, -0.82)
-    ]);
-    const archMesh = new THREE.Mesh(new THREE.TubeGeometry(topArchCurve, 22, 0.028, 8, false), chromeMat);
-    wingGroup.add(archMesh);
-
-    // Вертикальные параллельные хромированные перья-стойки как на обложке Shh...
-    const strutSpecs = [
-      { z: -0.22, topY: 0.06, botY: -0.24, w: 0.030 },
-      { z: -0.34, topY: 0.08, botY: -0.38, w: 0.034 },
-      { z: -0.46, topY: 0.09, botY: -0.52, w: 0.034 },
-      { z: -0.58, topY: 0.08, botY: -0.68, w: 0.034 },
-      { z: -0.70, topY: 0.06, botY: -0.86, w: 0.032 },
-      { z: -0.81, topY: 0.01, botY: -1.04, w: 0.028 }
-    ];
-    strutSpecs.forEach((s) => {
-      const h = s.topY - s.botY;
-      const barGeo = new THREE.CylinderGeometry(s.w * 0.88, s.w * 0.42, h, 8);
-      const bar = new THREE.Mesh(barGeo, chromeMat);
-      bar.position.set(0, s.botY + h * 0.5, s.z);
-      bar.scale.set(0.85, 1, 1.35);
-      wingGroup.add(bar);
-    });
-
-    return wingGroup;
-  }
-
-  function buildRomanShhAngel(side) {
-    // side: -1 (левый ангел, смотрит направо к центру сцены), +1 (правый ангел, смотрит налево)
-    const root = new THREE.Group();
-    const obsidianMat = createChromeMaterial('obsidian');
-    const chromeMat = createChromeMaterial('chrome');
-    const eyeMat = createEyeMaterial();
-
-    const bodyGroup = new THREE.Group();
-    root.add(bodyGroup);
-
-    // 1. Ноги, стоящие высоко на носках (атлетичные квадрицепсы + рельефные икры + контрапост)
-    [-1, 1].forEach((legSide, idx) => {
-      const zShift = idx === 0 ? 0.03 : -0.04;
-      const hip = new THREE.Vector3(legSide * 0.072, -0.06, zShift);
-      const knee = new THREE.Vector3(legSide * 0.074, -0.44, zShift + 0.045);
-      const ankle = new THREE.Vector3(legSide * 0.068, -0.79, zShift - 0.015);
-      const toeTip = new THREE.Vector3(legSide * 0.068, -0.92, zShift + 0.065);
-
-      // Квадрицепс (бедро)
-      bodyGroup.add(createTaperedLimb(hip, knee, 0.088, 0.056, obsidianMat));
-      // Коленная чашечка
-      const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.054, 12, 10), obsidianMat);
-      kneeCap.position.copy(knee);
-      bodyGroup.add(kneeCap);
-
-      // Рельефная икроножная мышца + тонкая щиколотка
-      const calfUpper = knee.clone().lerp(ankle, 0.35);
-      calfUpper.z -= 0.022;
-      bodyGroup.add(createTaperedLimb(knee, calfUpper, 0.056, 0.064, obsidianMat));
-      bodyGroup.add(createTaperedLimb(calfUpper, ankle, 0.064, 0.028, obsidianMat));
-
-      // Стопа, вытянутая вертикально (стоит на самых носках)
-      bodyGroup.add(createTaperedLimb(ankle, toeTip, 0.029, 0.019, obsidianMat));
-    });
-
-    // Тонкий сияющий хромированный постамент под носками
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.035, 24), createChromeMaterial('steel'));
-    plinth.position.set(0, -0.94, 0.02);
-    bodyGroup.add(plinth);
-    const plinthGlowRing = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.008, 8, 36), eyeMat);
-    plinthGlowRing.rotation.x = Math.PI * 0.5;
-    plinthGlowRing.position.set(0, -0.92, 0.02);
-    bodyGroup.add(plinthGlowRing);
-
-    // 2. Атлетичный римский мужской торс (слегка прогнут назад, как на обложке)
-    const torsoGroup = new THREE.Group();
-    torsoGroup.position.set(0, -0.05, 0);
-    torsoGroup.rotation.x = -0.14; // благородный прогиб грудной клетки
-    bodyGroup.add(torsoGroup);
-
-    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), obsidianMat);
-    pelvis.scale.set(1.10, 0.85, 0.82);
-    pelvis.position.set(0, 0.02, 0);
-    torsoGroup.add(pelvis);
-
-    // Спортивный V-образный торс
-    const chestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.108, 0.36, 18), obsidianMat);
-    chestCore.scale.set(1.24, 1.0, 0.78);
-    chestCore.position.set(0, 0.24, 0.01);
-    torsoGroup.add(chestCore);
-
-    // Выраженные грудные мышцы (пекторальные)
-    [-1, 1].forEach(s => {
-      const pec = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 10), obsidianMat);
-      pec.scale.set(1.12, 0.70, 0.56);
-      pec.position.set(s * 0.088, 0.33, 0.088);
-      torsoGroup.add(pec);
-    });
-
-    // Рельефный пресс (кубики по передней линии)
-    [0.21, 0.145, 0.08].forEach((ay, idx) => {
-      [-1, 1].forEach(s => {
-        const ab = new THREE.Mesh(new THREE.SphereGeometry(0.038 - idx * 0.003, 10, 8), obsidianMat);
-        ab.scale.set(1.0, 0.72, 0.55);
-        ab.position.set(s * 0.036, ay, 0.082);
-        torsoGroup.add(ab);
-      });
-    });
-
-    // Накаченные дельты плеч
-    [-1, 1].forEach(s => {
-      const delt = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 12), obsidianMat);
-      delt.scale.set(1.0, 1.08, 0.92);
-      delt.position.set(s * 0.205, 0.40, 0.01);
-      torsoGroup.add(delt);
-    });
-
-    // 3. Шея и скульптурная мужская голова (слегка приподнята вверх, волосы назад)
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.066, 0.16, 12), obsidianMat);
-    neck.position.set(0, 0.47, -0.005);
-    neck.rotation.x = -0.14;
-    torsoGroup.add(neck);
-
-    const headPivot = new THREE.Group();
-    headPivot.position.set(0, 0.61, 0.015);
-    headPivot.rotation.x = -0.22; // подбородок чуть приподнят вверх как на референсе
-    torsoGroup.add(headPivot);
-
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.132, 20, 16), obsidianMat);
-    cranium.scale.set(0.84, 1.08, 0.98);
-    headPivot.add(cranium);
-
-    // Волевая нижняя челюсть и подбородок
-    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.13), obsidianMat);
-    jaw.position.set(0, -0.082, 0.038);
-    jaw.rotation.x = 0.22;
-    headPivot.add(jaw);
-
-    // Прямой античный нос
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.085, 5), obsidianMat);
-    nose.position.set(0, -0.005, 0.132);
-    nose.rotation.x = Math.PI * 0.42;
-    nose.scale.set(0.6, 1, 0.8);
-    headPivot.add(nose);
-
-    // Зачёсанные назад античные пряди волос (как на силуэте фото)
-    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.140, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.66), obsidianMat);
-    hairBack.position.set(0, 0.02, -0.028);
-    hairBack.rotation.x = -0.45;
-    hairBack.scale.set(0.88, 1.06, 1.08);
-    headPivot.add(hairBack);
-
-    const hairFlip = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.17, 8), obsidianMat);
-    hairFlip.position.set(0, -0.10, -0.11);
-    hairFlip.rotation.x = -2.35;
-    hairFlip.scale.set(1.2, 1, 0.55);
-    headPivot.add(hairFlip);
-
-    // Светящиеся глаза в цвет темы + тонкий хром-нимб
-    [-1, 1].forEach(s => {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), eyeMat);
-      eye.position.set(s * 0.048, 0.018, 0.118);
-      eye.scale.set(1.15, 0.62, 0.8);
-      headPivot.add(eye);
-    });
-
-    const haloMesh = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.013, 10, 56), chromeMat);
-    haloMesh.position.set(0, 0.23, -0.02);
-    haloMesh.rotation.x = Math.PI * 0.5 - 0.22;
-    headPivot.add(haloMesh);
-
-    // 4. Одна рука согнута в жёстком жесте "SHH" (на зрительской стороне) + вторая рука расслаблена вдоль тела
-    const armSide = side < 0 ? -1 : 1;
-    const shPos = new THREE.Vector3(armSide * 0.205, 0.40, 0.01);
-    const elPos = new THREE.Vector3(armSide * 0.225, 0.17, 0.17);
-    const wrPos = new THREE.Vector3(armSide * 0.045, 0.49, 0.195);
-
-    const shhArm = new THREE.Group();
-    shhArm.add(createTaperedLimb(shPos, elPos, 0.056, 0.045, obsidianMat));
-    shhArm.add(createTaperedLimb(elPos, wrPos, 0.044, 0.030, obsidianMat));
-
-    const elbowBall = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 10), obsidianMat);
-    elbowBall.position.copy(elPos);
-    shhArm.add(elbowBall);
-
-    const handGrp = new THREE.Group();
-    handGrp.position.copy(wrPos);
-    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), obsidianMat);
-    fist.scale.set(0.85, 1.1, 0.75);
-    handGrp.add(fist);
-
-    // Вытянутый палец перед губами (светлый хром/блик чтобы сразу считывался жест SHH)
-    const fBase = new THREE.Vector3(-armSide * 0.025, 0.02, -0.015);
-    const fTip = new THREE.Vector3(-armSide * 0.042, 0.155, -0.055);
-    handGrp.add(createTaperedLimb(fBase, fTip, 0.012, 0.008, chromeMat));
-    shhArm.add(handGrp);
-    torsoGroup.add(shhArm);
-
-    // Противоположная мускулистая рука вдоль бедра/чуть отведена назад
-    const offSide = -armSide;
-    const shOff = new THREE.Vector3(offSide * 0.205, 0.40, 0.0);
-    const elOff = new THREE.Vector3(offSide * 0.235, 0.14, -0.06);
-    const wrOff = new THREE.Vector3(offSide * 0.20, -0.11, -0.03);
-    torsoGroup.add(createTaperedLimb(shOff, elOff, 0.054, 0.043, obsidianMat));
-    torsoGroup.add(createTaperedLimb(elOff, wrOff, 0.042, 0.028, obsidianMat));
-
-    // 5. Два монументальных архитектурных крыла с обложки Shh... за спиной
-    const wingPivots = [];
-    [-1, 1].forEach((wSide) => {
-      const wPivot = new THREE.Group();
-      wPivot.position.set(wSide * 0.06, 0.39, -0.08);
-      const wingObj = buildArchitecturalAngelWing(obsidianMat, chromeMat);
-      wPivot.add(wingObj);
-      wPivot.rotation.y = wSide * -0.16;
-      torsoGroup.add(wPivot);
-      wingPivots.push({ pivot: wPivot, wSide });
-    });
-
-    // Разворот в драматичный профиль/3-4 навстречу центру сцены (левый смотрит вправо, правый — влево)
-    root.rotation.y = side < 0 ? 1.24 : -1.24;
-
-    return { root, headPivot, haloMesh, wingPivots, phase: side < 0 ? 0 : 1.0 };
+    viper.eyeMat.emissiveIntensity = 3.0 + Math.sin(p * 3.2) * 0.5 + surge * 3.6;
   }
 
   function setupManagedRenderer(canvas, fov, near, far) {
@@ -1103,29 +895,45 @@ let triggerHero3DSurge = () => {};
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.28;
+    renderer.toneMappingExposure = 1.32;
 
     const scene = new THREE.Scene();
-    scene.environment = sharedEnvTexture;
+
+    // PMREMGenerator для реалистичного жидкого хрома в конкретном WebGL-контексте
+    try {
+      const rawEnvTex = new THREE.CanvasTexture(sharedEnvCanvas);
+      rawEnvTex.mapping = THREE.EquirectangularReflectionMapping;
+      rawEnvTex.encoding = THREE.sRGBEncoding;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envRT = pmrem.fromEquirectangular(rawEnvTex);
+      scene.environment = envRT.texture;
+      rawEnvTex.dispose();
+      pmrem.dispose();
+    } catch {
+      const fallbackTex = new THREE.CanvasTexture(sharedEnvCanvas);
+      fallbackTex.mapping = THREE.EquirectangularReflectionMapping;
+      fallbackTex.encoding = THREE.sRGBEncoding;
+      scene.environment = fallbackTex;
+    }
 
     const camera = new THREE.PerspectiveCamera(fov, 1, near, far);
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x101018, 0.72);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x0e0e16, 0.85);
     scene.add(hemi);
 
-    // Жёсткий контровой и ключевой свет для чётких хромовых бликов как на обложке Shh...
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.25);
-    keyLight.position.set(3, 6, 7);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.35);
+    keyLight.position.set(4, 7, 7);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(getThemeEyeHex(currentSiteTheme), 1.85);
-    rimLight.position.set(-5, 2, -2);
+    const rimLight = new THREE.DirectionalLight(getThemeEyeHex(currentSiteTheme), 1.9);
+    rimLight.position.set(-5, 2, -3);
     scene.add(rimLight);
     accentLightRegistry.push(rimLight);
 
-    const frontEdgeLight = new THREE.DirectionalLight(0xf8fafc, 1.45);
-    frontEdgeLight.position.set(0, -1, 8);
-    scene.add(frontEdgeLight);
+    const frontFill = new THREE.DirectionalLight(0xe2e8f0, 1.15);
+    frontFill.position.set(-3, -2, 7);
+    scene.add(frontFill);
 
     return { renderer, scene, camera, rimLight };
   }
@@ -1142,8 +950,7 @@ let triggerHero3DSurge = () => {};
       positions[i * 3 + 2] = (Math.random() - 0.5) * spreadZ;
       speeds[i] = 0.28 + Math.random() * 0.65;
 
-      const isAccent = i % 2 === 0;
-      const c = isAccent ? themeCol : new THREE.Color(0xffffff);
+      const c = i % 2 === 0 ? themeCol : new THREE.Color(0xffffff);
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
@@ -1154,10 +961,10 @@ let triggerHero3DSurge = () => {};
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const mat = new THREE.PointsMaterial({
-      size: 0.085,
+      size: 0.09,
       vertexColors: true,
       transparent: true,
-      opacity: 0.8,
+      opacity: 0.85,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
@@ -1220,7 +1027,7 @@ let triggerHero3DSurge = () => {};
   }
 
   /* --------------------------------------------------------------------
-     1. HERO: ДВЕ ПЕРЕПЛЕТАЮЩИЕСЯ ЗМЕИ-ГАДЮКИ + 3D ИСКРЫ VIPERR
+     1. HERO: ДВЕ ПЕРЕПЛЕТАЮЩИЕСЯ ЗМЕИ-ГАДЮКИ ВОКРУГ 3D-КОЛЬЦА И RR
      -------------------------------------------------------------------- */
   try {
     const heroCanvas = document.getElementById('heroSnakesCanvas');
@@ -1233,30 +1040,40 @@ let triggerHero3DSurge = () => {};
 
       const ringMat = createChromeMaterial('steel');
       const trimMat = createChromeMaterial('chrome');
-      const mainRing = new THREE.Mesh(new THREE.TorusGeometry(2.38, 0.048, 16, 108), ringMat);
-      const innerRing = new THREE.Mesh(new THREE.TorusGeometry(2.26, 0.018, 10, 108), trimMat);
+      const mainRing = new THREE.Mesh(new THREE.TorusGeometry(2.38, 0.05, 16, 112), ringMat);
+      const innerRing = new THREE.Mesh(new THREE.TorusGeometry(2.24, 0.02, 10, 112), trimMat);
       heroRig.add(mainRing, innerRing);
 
-      const surgeLight = new THREE.PointLight(getThemeEyeHex(currentSiteTheme), 0, 12);
-      surgeLight.position.set(0, 0, 2.4);
+      // Готические хром-шипы по 8 направлениям кольца
+      for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.OctahedronGeometry(k % 2 === 0 ? 0.13 : 0.08, 0), trimMat);
+        spike.position.set(Math.cos(ang) * 2.38, Math.sin(ang) * 2.38, 0);
+        spike.scale.set(0.65, 1.45, 0.65);
+        spike.rotation.z = ang - Math.PI * 0.5;
+        heroRig.add(spike);
+      }
+
+      const surgeLight = new THREE.PointLight(getThemeEyeHex(currentSiteTheme), 0, 14);
+      surgeLight.position.set(0, 0, 2.6);
       heroRig.add(surgeLight);
       accentLightRegistry.push(surgeLight);
 
-      const heroEmbers = create3DEmbersField(46, 6.4, 6.4, 3.2);
+      const heroEmbers = create3DEmbersField(52, 6.6, 6.6, 3.2);
       scene.add(heroEmbers.points);
 
       function makeHeroSnakeCurve(angleOffset) {
         const pts = [];
-        const steps = 46;
-        const startA = 0.70 + angleOffset;
-        const arc = Math.PI * 1.55;
+        const steps = 48;
+        const startA = 0.68 + angleOffset;
+        const arc = Math.PI * 1.58;
 
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
           const a = startA + u * arc;
           const rWave = Math.sin(u * Math.PI * 2.6) * 0.34;
-          const zWave = Math.cos(u * Math.PI * 2.6) * 0.36;
-          const frontLift = Math.exp(-u * 12) * 0.92;
+          const zWave = Math.cos(u * Math.PI * 2.6) * 0.38;
+          const frontLift = Math.exp(-u * 12) * 0.96;
           const inwardNeck = Math.exp(-u * 10) * 0.28;
           const r = 2.40 + rWave - inwardNeck;
           const z = zWave + frontLift;
@@ -1268,16 +1085,18 @@ let triggerHero3DSurge = () => {};
       const heroSnakeA = createViperFromCurve(makeHeroSnakeCurve(0), {
         variant: 'chrome',
         maxRadius: 0.115,
-        headScale: 0.38,
-        tubularSegments: 120,
+        headScale: 0.39,
+        hoodFactor: 0.45,
+        tubularSegments: 132,
         initialDorsal: new THREE.Vector3(0, 0, 1),
         phase: 0
       });
       const heroSnakeB = createViperFromCurve(makeHeroSnakeCurve(Math.PI), {
         variant: 'steel',
         maxRadius: 0.115,
-        headScale: 0.38,
-        tubularSegments: 120,
+        headScale: 0.39,
+        hoodFactor: 0.45,
+        tubularSegments: 132,
         initialDorsal: new THREE.Vector3(0, 0, 1),
         phase: 1.7
       });
@@ -1319,9 +1138,8 @@ let triggerHero3DSurge = () => {};
           heroRig.rotation.z = elapsed * 0.16 + spinImpulse;
           heroRig.position.y = Math.sin(elapsed * 1.35) * 0.08;
 
-          surgeLight.intensity = surgeEnergy * 5.2;
+          surgeLight.intensity = surgeEnergy * 5.6;
 
-          // Орбитальные искры VIPERR в Hero
           const ePos = heroEmbers.geo.attributes.position;
           for (let i = 0; i < heroEmbers.speeds.length; i++) {
             let y = ePos.getY(i) + dt * heroEmbers.speeds[i] * (1 + surgeEnergy * 3);
@@ -1347,70 +1165,118 @@ let triggerHero3DSurge = () => {};
   }
 
   /* --------------------------------------------------------------------
-     2. MAIN STAGE: ДВА РИМСКИХ АНГЕЛА "SHH" НА НОСКАХ + КОНЦЕРТНЫЕ ЭФФЕКТЫ RR
+     2. MAIN STAGE: ДВЕ ВЕЛИЧЕСТВЕННЫЕ СВЁРНУТЫЕ 3D-ГАДЮКИ НА ПЬЕДЕСТАЛАХ + RR FX
      -------------------------------------------------------------------- */
   try {
     const stageBanner = document.getElementById('stageBanner');
-    const stageCanvas = document.getElementById('stageAngelsCanvas');
+    const stageCanvas = document.getElementById('stageSnakesCanvas');
     if (stageBanner && stageCanvas) {
       const { renderer, scene, camera } = setupManagedRenderer(stageCanvas, 34, 0.1, 40);
-      camera.position.set(0, 0.04, 6.2);
+      camera.position.set(0, 0.02, 6.4);
 
-      // Фоновый вращающийся 3D сигил RR и объёмные концертные лучи за текстом сцены
+      // Фоновый вращающийся 3D сигил RR и объёмные концертные лучи
       const stageCenterSigil = new THREE.Group();
-      stageCenterSigil.position.set(0, 0, -1.8);
+      stageCenterSigil.position.set(0, 0, -1.9);
       scene.add(stageCenterSigil);
 
       const sigilRingMat = new THREE.MeshBasicMaterial({
         color: getThemeEyeHex(currentSiteTheme),
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.32,
         blending: THREE.AdditiveBlending
       });
       accentFxMaterialRegistry.push(sigilRingMat);
 
-      const outerSigilRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.015, 8, 64), sigilRingMat);
-      const innerSigilDiamond = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.79, 4), new THREE.MeshBasicMaterial({
+      const outerSigilRing = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.016, 8, 64), sigilRingMat);
+      const innerSigilDiamond = new THREE.Mesh(new THREE.RingGeometry(0.78, 0.81, 4), new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
-        opacity: 0.18,
+        opacity: 0.20,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending
       }));
       stageCenterSigil.add(outerSigilRing, innerSigilDiamond);
 
-      // Объёмные концертные прожекторы (как на живом концерте Kai Angel & 9mice)
       const beamMat = new THREE.MeshBasicMaterial({
         color: getThemeEyeHex(currentSiteTheme),
         transparent: true,
-        opacity: 0.09,
+        opacity: 0.095,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
       accentFxMaterialRegistry.push(beamMat);
 
-      const beamGeo = new THREE.ConeGeometry(1.4, 5.2, 16, 1, true);
-      beamGeo.translate(0, -2.6, 0);
+      const beamGeo = new THREE.ConeGeometry(1.5, 5.6, 16, 1, true);
+      beamGeo.translate(0, -2.8, 0);
       const beamLeft = new THREE.Mesh(beamGeo, beamMat);
-      beamLeft.position.set(-2.2, 2.5, -1.4);
+      beamLeft.position.set(-2.4, 2.7, -1.4);
       const beamRight = new THREE.Mesh(beamGeo, beamMat);
-      beamRight.position.set(2.2, 2.5, -1.4);
+      beamRight.position.set(2.4, 2.7, -1.4);
       scene.add(beamLeft, beamRight);
 
-      // Парящие концертные искры RR по всей ширине сцены
-      const stageEmbers = create3DEmbersField(70, 11.5, 3.2, 2.4);
+      const stageEmbers = create3DEmbersField(78, 12.0, 3.4, 2.6);
       scene.add(stageEmbers.points);
 
       const leftHolder = new THREE.Group();
       const rightHolder = new THREE.Group();
       scene.add(leftHolder, rightHolder);
 
-      const leftAngel = buildRomanShhAngel(-1);
-      const rightAngel = buildRomanShhAngel(1);
+      // Кривая свёрнутой в 1.5 кольца у основания кобры/гадюки с гордой стойкой и капюшоном
+      function makeCoiledStageViperCurve(side) {
+        // side: -1 (левый страж, смотрит на сцену и в зал), +1 (правый страж)
+        const pts = [
+          new THREE.Vector3(side * -0.34,  0.54,  0.58), // голова смотрит к центру и вперёд
+          new THREE.Vector3(side * -0.14,  0.52,  0.24), // высокий изгиб шеи
+          new THREE.Vector3(side *  0.14,  0.26, -0.06), // раскрытый капюшон назад
+          new THREE.Vector3(side *  0.04, -0.12,  0.10), // стройная грудная дуга
+          new THREE.Vector3(side * -0.26, -0.44,  0.34), // переход в первое кольцо
+          new THREE.Vector3(side *  0.05, -0.58,  0.46), // передняя дуга кольца
+          new THREE.Vector3(side *  0.42, -0.66,  0.10), // правый бок кольца
+          new THREE.Vector3(side *  0.12, -0.72, -0.38), // задняя дуга кольца
+          new THREE.Vector3(side * -0.40, -0.78, -0.22), // внешний оборот кольца
+          new THREE.Vector3(side * -0.36, -0.82,  0.34), // передний оборот нижнего кольца
+          new THREE.Vector3(side *  0.22, -0.84,  0.46), // хвост огибает спереди
+          new THREE.Vector3(side *  0.52, -0.85,  0.06)  // кончик хвоста
+        ];
+        return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.52);
+      }
 
-      leftHolder.add(leftAngel.root);
-      rightHolder.add(rightAngel.root);
+      function addStagePlinth(holder) {
+        const plinthMat = createChromeMaterial('steel');
+        const glowRingMat = createEyeMaterial();
+        const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.65, 0.06, 36), plinthMat);
+        disk.position.set(0, -0.90, 0.04);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.60, 0.015, 8, 48), glowRingMat);
+        rim.rotation.x = Math.PI * 0.5;
+        rim.position.set(0, -0.87, 0.04);
+        holder.add(disk, rim);
+      }
+
+      const leftGuard = createViperFromCurve(makeCoiledStageViperCurve(-1), {
+        variant: 'chrome',
+        maxRadius: 0.115,
+        headScale: 0.36,
+        hoodFactor: 0.55,
+        tubularSegments: 136,
+        initialDorsal: new THREE.Vector3(0, 0.4, 1),
+        phase: 0
+      });
+
+      const rightGuard = createViperFromCurve(makeCoiledStageViperCurve(1), {
+        variant: 'chrome',
+        maxRadius: 0.115,
+        headScale: 0.36,
+        hoodFactor: 0.55,
+        tubularSegments: 136,
+        initialDorsal: new THREE.Vector3(0, 0.4, 1),
+        phase: 1.55
+      });
+
+      addStagePlinth(leftHolder);
+      addStagePlinth(rightHolder);
+      leftHolder.add(leftGuard.group);
+      rightHolder.add(rightGuard.group);
 
       const updateStageAnchors = () => {
         const w = Math.max(1, stageCanvas.clientWidth);
@@ -1422,39 +1288,34 @@ let triggerHero3DSurge = () => {};
         const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camera.position.z;
         const halfW = halfH * camera.aspect;
         const compact = w < 640;
-        const sc = compact ? 0.72 : (w < 960 ? 0.92 : 1.06);
-        const anchorX = Math.max(1.25, halfW * (compact ? 0.78 : 0.72));
+        const sc = compact ? 0.68 : (w < 960 ? 0.88 : 1.05);
+        const anchorX = Math.max(1.30, halfW * (compact ? 0.77 : 0.72));
 
-        leftHolder.position.set(-anchorX, 0.02, 0.2);
+        leftHolder.position.set(-anchorX, 0.04, 0.15);
         leftHolder.scale.setScalar(sc);
+        leftHolder.rotation.y = 0.22;
 
-        rightHolder.position.set(anchorX, 0.02, 0.2);
+        rightHolder.position.set(anchorX, 0.04, 0.15);
         rightHolder.scale.setScalar(sc);
-      };
-
-      const animateAngel = (angel, elapsed) => {
-        const t = elapsed + angel.phase;
-        angel.root.position.y = Math.sin(t * 1.35) * 0.04;
-        angel.haloMesh.rotation.z = t * 0.55;
-        angel.headPivot.rotation.x = -0.22 + Math.sin(t * 1.1) * 0.025;
-
-        angel.wingPivots.forEach(({ pivot, wSide }) => {
-          pivot.rotation.y = wSide * (-0.16 + Math.sin(t * 1.5) * 0.045);
-          pivot.rotation.z = wSide * (Math.cos(t * 1.5) * 0.022);
-        });
+        rightHolder.rotation.y = -0.22;
       };
 
       registerVisibilityLoop(
         stageBanner,
         updateStageAnchors,
         (elapsed, dt) => {
-          animateAngel(leftAngel, elapsed);
-          animateAngel(rightAngel, elapsed);
+          leftGuard.group.position.y = Math.sin(elapsed * 1.35) * 0.025;
+          leftGuard.group.rotation.z = Math.sin(elapsed * 0.9) * 0.025;
+
+          rightGuard.group.position.y = Math.sin(elapsed * 1.35 + 0.6) * 0.025;
+          rightGuard.group.rotation.z = -Math.sin(elapsed * 0.9 + 0.6) * 0.025;
+
+          animateViperFace(leftGuard, elapsed, 0);
+          animateViperFace(rightGuard, elapsed, 0);
 
           outerSigilRing.rotation.z = elapsed * 0.35;
           innerSigilDiamond.rotation.z = -elapsed * 0.28;
-          const pulse = 1 + Math.sin(elapsed * 2.4) * 0.06;
-          stageCenterSigil.scale.setScalar(pulse);
+          stageCenterSigil.scale.setScalar(1 + Math.sin(elapsed * 2.4) * 0.06);
 
           beamLeft.rotation.z = 0.28 + Math.sin(elapsed * 1.1) * 0.22;
           beamRight.rotation.z = -0.28 - Math.sin(elapsed * 1.1) * 0.22;
@@ -1472,7 +1333,7 @@ let triggerHero3DSurge = () => {};
       );
     }
   } catch (err) {
-    console.warn('[Viper3D Stage Angels]', err);
+    console.warn('[Viper3D Stage]', err);
   }
 
   /* --------------------------------------------------------------------
@@ -1489,7 +1350,7 @@ let triggerHero3DSurge = () => {};
       scene.add(ouroRig);
 
       const pts = [];
-      const steps = 42;
+      const steps = 44;
       const startA = 0.25;
       const sweep = Math.PI * 1.78;
       for (let i = 0; i <= steps; i++) {
@@ -1505,7 +1366,8 @@ let triggerHero3DSurge = () => {};
         variant: 'chrome',
         maxRadius: 0.115,
         headScale: 0.36,
-        tubularSegments: 108,
+        hoodFactor: 0.35,
+        tubularSegments: 112,
         initialDorsal: new THREE.Vector3(0, 1, 0),
         phase: 0.8
       });
@@ -1660,7 +1522,7 @@ loadAttendeesTicker();
 setInterval(loadAttendeesTicker, 30000);
 
 /* ======================================================================
-   СИМУЛЯТОР ВИДА С МЕСТА (POV): РИМСКИЕ СТАТУИ "SHH" + КОНЦЕРТНЫЙ ДЫМ И ЛАЗЕРЫ
+   СИМУЛЯТОР ВИДА С МЕСТА (POV): ЗМЕИ-СТРАЖИ С ГОРЯЩИМИ ГЛАЗАМИ + ДЫМ И ЛАЗЕРЫ
    ====================================================================== */
 const povPanel = document.getElementById('povPanel');
 const povCanvas = document.getElementById('povCanvas');
@@ -1669,129 +1531,92 @@ let currentPovZone = null;
 let povRaf = null;
 let povTick = 0;
 
-function drawPovRomanAngel(ctx, x, floorY, scale, side, tick, eyeColor) {
-  // side: 1 (слева от сцены, смотрит вправо), -1 (справа от сцены, смотрит влево)
-  const floatY = Math.sin(tick * 1.35 + (side < 0 ? 1.0 : 0)) * 2.2;
+function drawPovViperGuardian(ctx, x, floorY, scale, side, tick, eyeColor) {
+  // side: 1 (слева от сцены, смотрит вправо/вперёд), -1 (справа от сцены, смотрит влево/вперёд)
+  const sway = Math.sin(tick * 1.5 + (side < 0 ? 1.1 : 0)) * 3.2;
   ctx.save();
-  ctx.translate(x, floorY + floatY);
+  ctx.translate(x, floorY);
   ctx.scale(side * scale, scale);
 
-  // 1. Фирменное крыло с референса (тёмный клин + изогнутая белая верхняя дуга + вертикальные перья)
-  ctx.fillStyle = '#07070c';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(-4, -74);
-  ctx.quadraticCurveTo(-24, -84, -46, -77);
-  ctx.lineTo(-54, 4);
-  ctx.quadraticCurveTo(-30, -34, -8, -56);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Хромированные вертикальные полосы перьев как на фото Shh...
-  ctx.strokeStyle = 'rgba(244, 244, 250, 0.92)';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(-4, -74);
-  ctx.quadraticCurveTo(-24, -83, -45, -76);
-  ctx.stroke();
-
-  [
-    { x: -16, y1: -76, y2: -54 },
-    { x: -24, y1: -78, y2: -44 },
-    { x: -32, y1: -79, y2: -32 },
-    { x: -40, y1: -78, y2: -18 },
-    { x: -47, y1: -74, y2: -4 }
-  ].forEach((bar) => {
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(bar.x, bar.y1);
-    ctx.lineTo(bar.x, bar.y2);
-    ctx.stroke();
-  });
-
-  // 2. Мускулистое тело римской статуи, стоящей на носках (прогиб назад)
-  ctx.fillStyle = '#0b0b12';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  // Контур спины -> ягодиц -> икры -> вытянутая пятка -> носок
-  ctx.moveTo(-8, -76); // шея сзади
-  ctx.quadraticCurveTo(-12, -56, -6, -42); // поясница
-  ctx.quadraticCurveTo(-13, -30, -8, -14); // бедро сзади
-  ctx.quadraticCurveTo(-12, -6, -6, -2); // икра и пятка (поднята!)
-  ctx.lineTo(-2, 0); // носки
-  ctx.lineTo(5, 0);
-  // Передний контур ноги -> бёдер -> пресса -> мускулистой груди -> шеи
-  ctx.quadraticCurveTo(3, -16, 8, -32); // голень и квадрицепс
-  ctx.quadraticCurveTo(10, -48, 12, -64); // пресс и широкая грудь
-  ctx.lineTo(7, -76); // шея спереди
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Белые световые блики как на фото (грудь, пресс, перед бедра и голени)
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(9, -68);
-  ctx.quadraticCurveTo(13, -60, 10, -52); // грудь
-  ctx.moveTo(9, -49);
-  ctx.lineTo(8, -42); // пресс
-  ctx.moveTo(8, -35);
-  ctx.quadraticCurveTo(11, -24, 6, -15); // бедро
-  ctx.moveTo(5, -12);
-  ctx.lineTo(3, -2); // голень
-  ctx.stroke();
-
-  // 3. Приподнятая голова в профиль с откинутыми назад волосами
-  ctx.fillStyle = '#0b0b12';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(-7, -77);
-  ctx.quadraticCurveTo(-13, -83, -10, -92); // затылок/волосы назад
-  ctx.quadraticCurveTo(-2, -100, 8, -94); // лоб
-  ctx.lineTo(13, -88); // нос чуть вверх
-  ctx.lineTo(9, -85);
-  ctx.lineTo(10, -81); // губы
-  ctx.lineTo(6, -77); // подбородок
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // 4. Мускулистая рука, поднятая с пальцем к губам ("SHH")
-  ctx.strokeStyle = 'rgba(244, 244, 250, 0.92)';
-  ctx.lineWidth = 3.0;
-  ctx.beginPath();
-  ctx.moveTo(4, -69);
-  ctx.lineTo(17, -56); // локоть
-  ctx.lineTo(11, -78); // кисть к губам
-  ctx.stroke();
-
-  // Палец вертикально у губ
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2.0;
-  ctx.beginPath();
-  ctx.moveTo(11, -77);
-  ctx.lineTo(11, -89);
-  ctx.stroke();
-
-  // Светящийся глаз + тонкий нимб
-  ctx.save();
-  ctx.shadowColor = eyeColor;
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = eyeColor;
-  ctx.beginPath();
-  ctx.arc(5.5, -89, 1.8, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  // Постамент
+  ctx.fillStyle = '#0c0c14';
+  ctx.strokeStyle = eyeColor;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.ellipse(-1, -104, 12, 3.2, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 28, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
+
+  // Свёрнутые кольца основания + возвышающийся капюшон гадюки
+  ctx.fillStyle = '#14141e';
+  ctx.strokeStyle = 'rgba(240, 240, 250, 0.85)';
+  ctx.lineWidth = 1.6;
+
+  // Нижние кольца
+  ctx.beginPath();
+  ctx.ellipse(-2, -6, 24, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(0, -14, 18, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Тело, капюшон и раскрытая пасть гадюки с клыками
+  ctx.beginPath();
+  ctx.moveTo(-10, -15);
+  ctx.bezierCurveTo(-18, -42, -12 + sway * 0.4, -74, -2 + sway * 0.8, -94); // спина и затылок
+  ctx.lineTo(-10 + sway * 0.8, -104); // рог сверху
+  ctx.lineTo(6 + sway, -96);
+  ctx.lineTo(24 + sway, -88); // верхняя челюсть
+  ctx.lineTo(14 + sway, -82); // верхнее нёбо
+  ctx.lineTo(8 + sway, -80);  // зев
+  ctx.lineTo(21 + sway, -72); // нижняя челюсть
+  ctx.lineTo(6 + sway, -72);
+  ctx.bezierCurveTo(10 + sway * 0.5, -56, 14 + sway * 0.3, -30, 8, -15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Ребра капюшона (хромированные полосы на шее)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 1.1;
+  for (let r = -62; r <= -28; r += 9) {
+    ctx.beginPath();
+    ctx.moveTo(-7 + sway * 0.3, r);
+    ctx.quadraticCurveTo(2 + sway * 0.3, r + 3, 9 + sway * 0.3, r);
+    ctx.stroke();
+  }
+
+  // Белые острые клыки
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(20 + sway, -87);
+  ctx.lineTo(22 + sway, -80);
+  ctx.lineTo(18 + sway, -86);
+  ctx.closePath();
+  ctx.fill();
+
+  // Раздвоенный неоновый язык
+  ctx.strokeStyle = eyeColor;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(18 + sway, -78);
+  ctx.lineTo(31 + sway, -75);
+  ctx.lineTo(37 + sway, -79);
+  ctx.moveTo(31 + sway, -75);
+  ctx.lineTo(36 + sway, -70);
+  ctx.stroke();
+
+  // Яркий светящийся глаз гадюки
+  ctx.save();
+  ctx.shadowColor = eyeColor;
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = eyeColor;
+  ctx.beginPath();
+  ctx.ellipse(9 + sway, -91, 3.8, 2.0, -0.24, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 
   ctx.restore();
@@ -1840,7 +1665,7 @@ function drawPovFrame() {
   povCtx.save();
   povCtx.translate(stageX + stageW / 2, stageY + stageH * 0.5);
   povCtx.strokeStyle = eyeColor;
-  povCtx.globalAlpha = 0.24 + Math.sin(povTick * 2) * 0.08;
+  povCtx.globalAlpha = 0.25 + Math.sin(povTick * 2) * 0.08;
   povCtx.lineWidth = 2;
   povCtx.beginPath();
   povCtx.arc(0, 0, stageH * 0.36, 0, Math.PI * 2);
@@ -1867,7 +1692,7 @@ function drawPovFrame() {
     povCtx.fillRect(ax - 7, floorY - 34 - bounce, 14, 34);
   });
 
-  // Сценический дым вдоль края сцены (как на концертах Kai Angel)
+  // Сценический дым вдоль края сцены
   for (let s = 0; s < 6; s++) {
     const sx = stageX + ((s + 0.5) / 6) * stageW + Math.sin(povTick * 0.7 + s) * 18;
     const grad = povCtx.createRadialGradient(sx, floorY, 2, sx, floorY, 52);
@@ -1879,10 +1704,10 @@ function drawPovFrame() {
     povCtx.fill();
   }
 
-  // Два античных мускулистых ангела на носках с жестом "SHH" по бокам сцены
-  const angelScale = isVip ? 0.68 : (isLeft || isRight ? 0.78 : 0.92);
-  drawPovRomanAngel(povCtx, stageX + stageW * 0.14, floorY, angelScale, 1, povTick, eyeColor);
-  drawPovRomanAngel(povCtx, stageX + stageW * 0.86, floorY, angelScale, -1, povTick, eyeColor);
+  // Две свёрнутые 2D-змеи с горящими глазами и клыками по бокам сцены
+  const snakeScale = isVip ? 0.68 : (isLeft || isRight ? 0.78 : 0.92);
+  drawPovViperGuardian(povCtx, stageX + stageW * 0.13, floorY, snakeScale, 1, povTick, eyeColor);
+  drawPovViperGuardian(povCtx, stageX + stageW * 0.87, floorY, snakeScale, -1, povTick, eyeColor);
 
   // Парящие концертные искры на сцене
   for (let p = 0; p < 12; p++) {
@@ -2842,3 +2667,7 @@ window.addEventListener('resize', () => { if (document.body.classList.contains('
 
 syncModalUI();
 syncMerchModalUI();
+```
+
+Все файлы обновлены (`index.html`, `style.css`, `app.js` + готовые `server.js` и `package.json`). Проверяй на сайте — если нужно подправить позу змей, масштаб или ещё что-то, сразу пиши!
+github.com
