@@ -25,6 +25,24 @@ const ZONE_PRICES = {
   VIP: 32
 };
 
+const MERCH_ITEMS = {
+  MERCH_HEAD_KAI: { title: "Голова Kai Angel", price: 10 },
+  MERCH_HEAD_9MICE: { title: "Голова 9mice", price: 10 },
+  MERCH_SHIELD_RR: { title: "Щит с узором RR", price: 10 },
+  MERCH_SIGN: { title: "Роспись", price: 8 },
+  MERCH_VINYL: { title: "Пластинка с треком Viperr", price: 10 }
+};
+
+function resolveOrderProduct(key) {
+  if (ZONE_PRICES[key]) {
+    return { kind: "ticket", price: ZONE_PRICES[key], title: key };
+  }
+  if (MERCH_ITEMS[key]) {
+    return { kind: "merch", price: MERCH_ITEMS[key].price, title: MERCH_ITEMS[key].title };
+  }
+  return null;
+}
+
 const ADMIN_SECRET = (process.env.ADMIN_SECRET || "").trim();
 const DISCORD_WEBHOOK_URL = (process.env.DISCORD_WEBHOOK_URL || "").trim();
 
@@ -46,11 +64,13 @@ const SERVER_BOOT_TIME = Date.now();
 const ORDER_LIFETIME_MS = 20 * 60 * 1000;
 const USED_TX_FILE = path.join(STORAGE_DIR, "used_tx.json");
 const TICKETS_FILE = path.join(STORAGE_DIR, "tickets.json");
+const MERCH_FILE = path.join(STORAGE_DIR, "merch_orders.json");
 
 let upstashReady = false;
 let hasPersistentStorage = HAS_DATA_DIR;
 let usedTxIds = new Set();
 let soldTickets = [];
+let soldMerch = [];
 
 async function upstashCommand(cmdArgs) {
   const res = await fetch(UPSTASH_REDIS_REST_URL, {
@@ -84,9 +104,10 @@ function ensureStorageDir() {
 async function initStorage() {
   if (HAS_UPSTASH_CONFIG) {
     try {
-      const [txMembers, rawTickets] = await Promise.all([
+      const [txMembers, rawTickets, rawMerch] = await Promise.all([
         upstashCommand(["SMEMBERS", "viperr:used_tx"]),
-        upstashCommand(["LRANGE", "viperr:tickets", "0", "-1"])
+        upstashCommand(["LRANGE", "viperr:tickets", "0", "-1"]),
+        upstashCommand(["LRANGE", "viperr:merch", "0", "-1"])
       ]);
 
       if (Array.isArray(txMembers)) {
@@ -100,10 +121,18 @@ async function initStorage() {
           })
           .filter(Boolean);
       }
+      if (Array.isArray(rawMerch)) {
+        soldMerch = rawMerch
+          .map(item => {
+            try { return typeof item === "string" ? JSON.parse(item) : item; }
+            catch { return null; }
+          })
+          .filter(Boolean);
+      }
 
       upstashReady = true;
       hasPersistentStorage = true;
-      console.log(`[Storage] Upstash Redis подключён (tx: ${usedTxIds.size}, tickets: ${soldTickets.length})`);
+      console.log(`[Storage] Upstash Redis подключён (tx: ${usedTxIds.size}, tickets: ${soldTickets.length}, merch: ${soldMerch.length})`);
       return;
     } catch (err) {
       console.error("[Storage] Ошибка инициализации Upstash Redis:", err.message);
@@ -124,10 +153,16 @@ async function initStorage() {
       if (Array.isArray(parsed)) soldTickets = parsed;
     } catch {}
   }
+  if (fs.existsSync(MERCH_FILE)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(MERCH_FILE, "utf8"));
+      if (Array.isArray(parsed)) soldMerch = parsed;
+    } catch {}
+  }
 
   hasPersistentStorage = HAS_DATA_DIR;
   console.log(
-    `[Storage] Режим ${HAS_DATA_DIR ? `DATA_DIR (${STORAGE_DIR})` : "локальные файлы (ephemeral)"} (tx: ${usedTxIds.size}, tickets: ${soldTickets.length})`
+    `[Storage] Режим ${HAS_DATA_DIR ? `DATA_DIR (${STORAGE_DIR})` : "локальные файлы (ephemeral)"} (tx: ${usedTxIds.size}, tickets: ${soldTickets.length}, merch: ${soldMerch.length})`
   );
 }
 
@@ -175,6 +210,26 @@ async function saveSoldTicket(ticket) {
     fs.writeFileSync(TICKETS_FILE, JSON.stringify(soldTickets, null, 2));
   } catch (err) {
     console.error("[Storage] Ошибка записи tickets.json:", err.message);
+  }
+}
+
+async function saveSoldMerch(merchRecord) {
+  soldMerch.push(merchRecord);
+
+  if (upstashReady) {
+    try {
+      await upstashCommand(["RPUSH", "viperr:merch", JSON.stringify(merchRecord)]);
+      return;
+    } catch (err) {
+      console.error("[Storage] Ошибка записи RPUSH merch в Upstash:", err.message);
+    }
+  }
+
+  try {
+    ensureStorageDir();
+    fs.writeFileSync(MERCH_FILE, JSON.stringify(soldMerch, null, 2));
+  } catch (err) {
+    console.error("[Storage] Ошибка записи merch_orders.json:", err.message);
   }
 }
 
@@ -259,20 +314,22 @@ function parseTransfer(text) {
   return { sender: senderRaw.trim(), comment: commentParts.join(" · ").trim() };
 }
 
-function generateTicketCode() {
+function generateTicketCode(prefix = "RR") {
   const part = () => crypto.randomBytes(2).toString("hex").toUpperCase();
-  return `RR-${part()}-${part()}`;
+  return `${prefix}-${part()}-${part()}`;
 }
 
-async function notifyDiscord(ticket) {
+async function notifyDiscord(record) {
   if (!DISCORD_WEBHOOK_URL) return;
   try {
+    const content = record.kind === "merch"
+      ? `🛍 **Новый предзаказ мерча оплачен!**\nИгрок: \`${record.nick}\`\nТовар: \`${record.itemTitle}\` (${record.amount} АР)${record.note ? `\nКомментарий: \`${record.note}\`` : ""}\nКод выдачи: \`${record.code}\``
+      : `🎟 **Новый билет оплачен!**\nИгрок: \`${record.nick}\`\nЗона: \`${record.zone}\` (${record.amount} АР)\nКод прохода: \`${record.code}\``;
+
     await fetch(DISCORD_WEBHOOK_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        content: `🎟 **Новый билет оплачен!**\nИгрок: \`${ticket.nick}\`\nЗона: \`${ticket.zone}\` (${ticket.amount} АР)\nКод прохода: \`${ticket.code}\``
-      })
+      body: JSON.stringify({ content })
     });
   } catch (e) {
     console.error("Ошибка Discord webhook:", e.message);
@@ -287,7 +344,12 @@ async function checkOrderPaymentUnlocked(order, enteredNick) {
     if (order.nick && order.nick.toLowerCase() !== cleanNick.toLowerCase()) {
       return { paid: false, error: "Этот заказ уже оплачен для другого ника. Оформите новый заказ." };
     }
-    return { paid: true, code: order.ticketCode, paidAmount: order.paidAmount || order.amount };
+    return {
+      paid: true,
+      code: order.ticketCode,
+      paidAmount: order.paidAmount || order.amount,
+      kind: order.kind || "ticket"
+    };
   }
 
   order.nick = cleanNick;
@@ -328,17 +390,21 @@ async function checkOrderPaymentUnlocked(order, enteredNick) {
         const claimed = await claimTxId(txId);
         if (!claimed) continue;
 
-        const code = generateTicketCode();
+        const isMerch = order.kind === "merch";
+        const code = generateTicketCode(isMerch ? "MR" : "RR");
         order.status = "PAID";
         order.ticketCode = code;
         order.paidAmount = txAmount;
         order.paidAt = tx.time;
 
-        const ticketRecord = {
+        const record = {
+          kind: order.kind || "ticket",
           code,
           nick: parsed.sender,
           enteredNick: cleanNick,
           zone: order.zone,
+          itemTitle: order.itemTitle || order.zone,
+          note: order.note || "",
           amount: txAmount,
           requiredAmount,
           accountId: account.id,
@@ -346,9 +412,14 @@ async function checkOrderPaymentUnlocked(order, enteredNick) {
           txId,
           paidAt: new Date(tx.time).toISOString()
         };
-        await saveSoldTicket(ticketRecord);
-        notifyDiscord(ticketRecord);
-        return { paid: true, code, paidAmount: txAmount };
+
+        if (isMerch) {
+          await saveSoldMerch(record);
+        } else {
+          await saveSoldTicket(record);
+        }
+        notifyDiscord(record);
+        return { paid: true, code, paidAmount: txAmount, kind: record.kind };
       }
     }
   }
@@ -409,11 +480,12 @@ app.get("/health", (req, res) => {
     ok: true,
     uptimeSec: Math.floor(process.uptime()),
     persistence: upstashReady ? "upstash" : (HAS_DATA_DIR ? "data_dir" : "ephemeral"),
-    soldTickets: soldTickets.length
+    soldTickets: soldTickets.length,
+    soldMerch: soldMerch.length
   });
 });
 
-// Безопасная лента последних покупателей (только ник и зона, без кодов!)
+// Безопасная лента последних покупателей билетов (только ник и зона, без кодов!)
 app.get("/api/public/attendees", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const recent = soldTickets.slice(-20).reverse().map(t => ({
@@ -424,22 +496,28 @@ app.get("/api/public/attendees", (req, res) => {
 });
 
 app.post("/api/orders", (req, res) => {
-  const { orderId, zone = "MAIN_HALL", nick = "" } = req.body || {};
-  const amount = ZONE_PRICES[zone];
-  if (!amount) return res.status(400).json({ error: "Неверная зона билета" });
+  const { orderId, zone = "MAIN_HALL", nick = "", note = "" } = req.body || {};
+  const product = resolveOrderProduct(zone);
+  if (!product) return res.status(400).json({ error: "Неверная позиция заказа" });
+
+  const cleanNote = String(note || "").trim().slice(0, 60);
 
   if (orderId && orders.has(orderId)) {
     const existing = orders.get(orderId);
     if (existing.status === "PENDING") {
       existing.zone = zone;
-      existing.amount = amount;
+      existing.amount = product.price;
+      existing.kind = product.kind;
+      existing.itemTitle = product.title;
       if (nick) existing.nick = String(nick).trim().slice(0, 24);
+      if (typeof note === "string") existing.note = cleanNote;
       const orderSig = signOrder(existing);
       return res.json({
         orderId: existing.id,
         tag: existing.tag,
         amount: existing.amount,
         zone: existing.zone,
+        kind: existing.kind,
         createdAt: existing.createdAt,
         orderSig
       });
@@ -453,8 +531,11 @@ app.post("/api/orders", (req, res) => {
     id: newOrderId,
     tag,
     zone,
-    amount,
+    kind: product.kind,
+    itemTitle: product.title,
+    amount: product.price,
     nick: String(nick).trim().slice(0, 24),
+    note: cleanNote,
     status: "PENDING",
     createdAt,
     ticketCode: null
@@ -473,13 +554,14 @@ app.post("/api/orders", (req, res) => {
     tag: order.tag,
     amount: order.amount,
     zone: order.zone,
+    kind: order.kind,
     createdAt: order.createdAt,
     orderSig
   });
 });
 
 app.post("/api/verify-ticket", async (req, res) => {
-  const { orderId, nick, zone, tag, createdAt, orderSig } = req.body || {};
+  const { orderId, nick, zone, tag, createdAt, orderSig, note } = req.body || {};
   const cleanNick = String(nick || "").trim();
   if (!cleanNick || cleanNick.length < 2 || cleanNick.length > 24) {
     return res.status(400).json({ paid: false, error: "Введите корректный ник" });
@@ -488,9 +570,9 @@ app.post("/api/verify-ticket", async (req, res) => {
   let order = typeof orderId === "string" && orders.has(orderId) ? orders.get(orderId) : null;
 
   if (!order) {
-    const amount = ZONE_PRICES[zone];
-    if (!amount) {
-      return res.status(400).json({ paid: false, error: "Неверная зона билета" });
+    const product = resolveOrderProduct(zone);
+    if (!product) {
+      return res.status(400).json({ paid: false, error: "Неверная позиция заказа" });
     }
 
     const parsedCreatedAt = Number(createdAt);
@@ -511,17 +593,22 @@ app.post("/api/verify-ticket", async (req, res) => {
       id: orderId,
       tag,
       zone,
-      amount,
+      kind: product.kind,
+      itemTitle: product.title,
+      amount: product.price,
       nick: cleanNick,
+      note: String(note || "").trim().slice(0, 60),
       status: "PENDING",
       createdAt: parsedCreatedAt,
       ticketCode: null
     };
     orders.set(order.id, order);
+  } else if (order.status === "PENDING" && typeof note === "string") {
+    order.note = note.trim().slice(0, 60);
   }
 
   const result = await checkOrderPayment(order, cleanNick);
-  res.json({ ...result, zone: order.zone, amount: order.amount });
+  res.json({ ...result, zone: order.zone, amount: order.amount, kind: order.kind || "ticket" });
 });
 
 app.get("/api/admin/tickets", (req, res) => {
@@ -535,7 +622,12 @@ app.get("/api/admin/tickets", (req, res) => {
     return res.status(403).json({ error: "Неверный ключ" });
   }
 
-  res.json({ totalSold: soldTickets.length, tickets: soldTickets });
+  res.json({
+    totalSold: soldTickets.length,
+    tickets: soldTickets,
+    totalMerchSold: soldMerch.length,
+    merchOrders: soldMerch
+  });
 });
 
 initStorage()
