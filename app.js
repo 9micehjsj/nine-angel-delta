@@ -1,4 +1,25 @@
 /* ======================================================================
+   БЕЗОПАСНЫЕ ХЕЛПЕРЫ DOM И LOCALSTORAGE
+   ====================================================================== */
+const byId = (id) => document.getElementById(id);
+const setText = (id, val) => { const el = byId(id); if (el) el.textContent = val; };
+const setHref = (id, val) => { const el = byId(id); if (el) el.href = val; };
+const onEl = (id, ev, fn) => { const el = byId(id); if (el) el.addEventListener(ev, fn); };
+
+function storageGet(key, fallback = '') {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+}
+function storageSet(key, val) {
+  try { localStorage.setItem(key, val); } catch {}
+}
+
+// Гарантированное закрытие заставки сразу при загрузке скрипта
+onEl('enterSiteBtn', 'click', () => {
+  const pre = byId('preloader');
+  if (pre) pre.classList.add('hidden');
+});
+
+/* ======================================================================
    НАСТРОЙКИ ИВЕНТА И ИНТЕГРАЦИИ С БАНКОМ DELTAMINE
    ====================================================================== */
 const EVENT_CONFIG = {
@@ -37,35 +58,38 @@ function escapeHtml(str) {
 }
 
 function hydrateEventConfigUI() {
-  document.getElementById('hudServerIp').textContent = EVENT_CONFIG.serverIp;
-  document.getElementById('bankNickVal').textContent = EVENT_CONFIG.bankRecipient;
-  document.getElementById('bankCodeVal').textContent = EVENT_CONFIG.bankTransferCode;
+  setText('hudServerIp', EVENT_CONFIG.serverIp);
+  setText('bankNickVal', EVENT_CONFIG.bankRecipient);
+  setText('bankCodeVal', EVENT_CONFIG.bankTransferCode);
 
-  document.getElementById('modalBankTarget').textContent = EVENT_CONFIG.bankRecipient;
-  document.getElementById('modalBankCode').textContent = EVENT_CONFIG.bankTransferCode;
-  document.getElementById('openDeltaBankBtn').href = EVENT_CONFIG.deltaBankUrl;
+  setText('modalBankTarget', EVENT_CONFIG.bankRecipient);
+  setText('modalBankCode', EVENT_CONFIG.bankTransferCode);
+  setHref('openDeltaBankBtn', EVENT_CONFIG.deltaBankUrl);
 
-  document.getElementById('merchBankTarget').textContent = EVENT_CONFIG.bankRecipient;
-  document.getElementById('merchBankCode').textContent = EVENT_CONFIG.bankTransferCode;
-  document.getElementById('openMerchDeltaBankBtn').href = EVENT_CONFIG.deltaBankUrl;
+  setText('merchBankTarget', EVENT_CONFIG.bankRecipient);
+  setText('merchBankCode', EVENT_CONFIG.bankTransferCode);
+  setHref('openMerchDeltaBankBtn', EVENT_CONFIG.deltaBankUrl);
 
-  document.getElementById('eventIpVal').textContent = EVENT_CONFIG.serverIp;
-  document.getElementById('eventVersionVal').textContent = EVENT_CONFIG.mcVersion;
-  document.getElementById('eventSupportVal').textContent = EVENT_CONFIG.organizerDiscord;
-  document.getElementById('eventPayRuleVal').textContent = EVENT_CONFIG.paymentNote;
+  setText('eventIpVal', EVENT_CONFIG.serverIp);
+  setText('eventVersionVal', EVENT_CONFIG.mcVersion);
+  setText('eventSupportVal', EVENT_CONFIG.organizerDiscord);
+  setText('eventPayRuleVal', EVENT_CONFIG.paymentNote);
 }
 hydrateEventConfigUI();
+
+let triggerHero3DSurge = () => {};
+let update3DTheme = () => {};
 
 /* ======================================================================
    ТЕМЫ САЙТА (В Т.Ч. НГ ТЕМА СО СНЕГОМ), СТИЛЬ PNG-БИЛЕТА И НАСТРОЙКИ
    ====================================================================== */
-const settingsModal = document.getElementById('settingsModal');
-const snowCanvas = document.getElementById('snowCanvas');
-const snowCtx = snowCanvas.getContext('2d');
+const settingsModal = byId('settingsModal');
+const snowCanvas = byId('snowCanvas');
+const snowCtx = snowCanvas && snowCanvas.getContext ? snowCanvas.getContext('2d') : null;
 let snowRaf = null;
 let snowflakes = [];
-let currentSiteTheme = localStorage.getItem('viperr_site_theme') || 'crimson';
-let currentTicketStyle = localStorage.getItem('viperr_ticket_style') || 'black';
+let currentSiteTheme = storageGet('viperr_site_theme', 'crimson');
+let currentTicketStyle = storageGet('viperr_ticket_style', 'black');
 
 function getThemeEyeHex(theme) {
   return (theme === 'diamond' || theme === 'newyear') ? 0x38bdf8 : 0xff1a40;
@@ -76,6 +100,7 @@ function getThemeEyeCss(theme) {
 }
 
 function initSnowflakes() {
+  if (!snowCanvas) return;
   snowCanvas.width = window.innerWidth;
   snowCanvas.height = window.innerHeight;
   snowflakes = Array.from({ length: 34 }, () => ({
@@ -88,7 +113,7 @@ function initSnowflakes() {
 }
 
 function stepSnow() {
-  if (!document.body.classList.contains('theme-newyear')) {
+  if (!snowCtx || !document.body.classList.contains('theme-newyear')) {
     snowRaf = null;
     return;
   }
@@ -107,8 +132,6 @@ function stepSnow() {
   snowRaf = requestAnimationFrame(stepSnow);
 }
 
-let update3DTheme = () => {};
-
 function applySiteTheme(theme) {
   currentSiteTheme = theme;
   document.body.classList.remove('theme-chrome', 'theme-diamond', 'theme-newyear');
@@ -117,18 +140,18 @@ function applySiteTheme(theme) {
   if (theme === 'newyear') {
     document.body.classList.add('theme-newyear');
     initSnowflakes();
-    if (!snowRaf) snowRaf = requestAnimationFrame(stepSnow);
+    if (snowCtx && !snowRaf) snowRaf = requestAnimationFrame(stepSnow);
   }
   document.querySelectorAll('.setting-card-btn[data-theme]').forEach(b => {
     b.classList.toggle('active', b.dataset.theme === theme);
   });
-  localStorage.setItem('viperr_site_theme', theme);
+  storageSet('viperr_site_theme', theme);
   update3DTheme(theme);
 }
 
 function applyTicketStyle(style) {
   currentTicketStyle = style;
-  localStorage.setItem('viperr_ticket_style', style);
+  storageSet('viperr_ticket_style', style);
   document.querySelectorAll('.tstyle-btn[data-tstyle], .setting-card-btn[data-tstyle]').forEach(b => {
     b.classList.toggle('active', b.dataset.tstyle === style);
   });
@@ -148,26 +171,61 @@ document.querySelectorAll('.tstyle-btn[data-tstyle], .setting-card-btn[data-tsty
   });
 });
 
-document.getElementById('openSettingsBtn').addEventListener('click', () => settingsModal.classList.add('open'));
-document.getElementById('closeSettingsBtn').addEventListener('click', () => settingsModal.classList.remove('open'));
-settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
+onEl('openSettingsBtn', 'click', () => { if (settingsModal) settingsModal.classList.add('open'); });
+onEl('closeSettingsBtn', 'click', () => { if (settingsModal) settingsModal.classList.remove('open'); });
+if (settingsModal) {
+  settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
+}
 
 applySiteTheme(currentSiteTheme);
 applyTicketStyle(currentTicketStyle);
 
 /* ======================================================================
+   TOAST, КОПИРОВАНИЕ И ПАСХАЛКА 5x RR
+   ====================================================================== */
+let toastTimer;
+function showToast(msg) {
+  const t = byId('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function copyRawText(txt, msg) {
+  if (!txt) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast(txt));
+  } else {
+    showToast(txt);
+  }
+}
+
+function copyTextValue(elId, msg) {
+  const el = byId(elId);
+  if (!el) return;
+  copyRawText(el.textContent.trim(), msg);
+}
+
+onEl('hudCopyIpBtn', 'click', () => copyRawText(EVENT_CONFIG.serverIp, `IP ${EVENT_CONFIG.serverIp} скопирован!`));
+onEl('copyEventIpBtn', 'click', () => copyRawText(EVENT_CONFIG.serverIp, `IP ${EVENT_CONFIG.serverIp} скопирован!`));
+onEl('copySupportBtn', 'click', () => copyRawText(EVENT_CONFIG.organizerDiscord, `Discord ${EVENT_CONFIG.organizerDiscord} скопирован!`));
+
+/* ======================================================================
    БЕЗОПАСНЫЙ GPU-КУРСОР, БЛИК НА КАРТОЧКАХ И УСИЛЕННЫЕ ИСКРЫ ПРИ КЛИКЕ
    ====================================================================== */
-const cursor = document.getElementById('cursor');
-const cursorRing = document.getElementById('cursorRing');
-const heroEmblem = document.getElementById('heroEmblem');
-const isDesktopPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const cursor = byId('cursor');
+const cursorRing = byId('cursorRing');
+const heroEmblem = byId('heroEmblem');
+const isDesktopPointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 let mouseX = -100, mouseY = -100, ringX = -100, ringY = -100;
 let heroMouseNormX = 0, heroMouseNormY = 0;
 let ringAnimating = false, tiltTicking = false, cursorActivated = false;
 
 function stepRing() {
+  if (!cursorRing) { ringAnimating = false; return; }
   ringX += (mouseX - ringX) * 0.22;
   ringY += (mouseY - ringY) * 0.22;
   cursorRing.style.transform = `translate3d(${ringX - 17}px, ${ringY - 17}px, 0)`;
@@ -249,1156 +307,6 @@ document.addEventListener('click', (e) => {
   }
 });
 
-/* ======================================================================
-   ПРОРАБОТАННЫЕ 3D-ЗМЕИ (THREE.JS r149): HERO, MAIN STAGE И FOOTER
-   ====================================================================== */
-let triggerHero3DSurge = () => {};
-
-(function initViper3DSystem() {
-  if (typeof THREE === 'undefined') return;
-
-  try {
-    const testCanvas = document.createElement('canvas');
-    const gl = testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl');
-    if (!gl) return;
-  } catch {
-    return;
-  }
-
-  // Высококонтрастная студийная HDRI-подобная карта 1024x512 для зеркального жидкого хрома
-  function buildStudioEnvCanvas() {
-    const c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 512;
-    const ctx = c.getContext('2d');
-
-    const base = ctx.createLinearGradient(0, 0, 0, 512);
-    base.addColorStop(0.0, '#101018');
-    base.addColorStop(0.42, '#020204');
-    base.addColorStop(0.50, '#07070b');
-    base.addColorStop(1.0, '#010102');
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, 1024, 512);
-
-    const addSoftbox = (x, y, w, h, alpha = 1) => {
-      const g = ctx.createLinearGradient(x, y, x, y + h);
-      g.addColorStop(0, 'rgba(255,255,255,0)');
-      g.addColorStop(0.18, `rgba(255,255,255,${alpha})`);
-      g.addColorStop(0.82, `rgba(244,244,252,${alpha})`);
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, w, h);
-    };
-
-    // Мощные студийные софтбоксы и горизонтальные полосы-отражатели
-    addSoftbox(40, 22, 390, 82, 0.98);
-    addSoftbox(540, 18, 430, 74, 0.96);
-    addSoftbox(0, 212, 1024, 28, 0.92);
-    addSoftbox(60, 290, 320, 22, 0.65);
-    addSoftbox(630, 296, 340, 24, 0.72);
-    addSoftbox(180, 420, 660, 36, 0.42);
-
-    // Вертикальные световые колонны по бокам
-    [130, 470, 780].forEach((vx) => {
-      const vg = ctx.createLinearGradient(vx, 0, vx + 76, 0);
-      vg.addColorStop(0, 'rgba(255,255,255,0)');
-      vg.addColorStop(0.5, 'rgba(255,255,255,0.88)');
-      vg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = vg;
-      ctx.fillRect(vx, 65, 76, 355);
-    });
-
-    return c;
-  }
-
-  // Текстура ромбовидной чешуи гадюки (512x512 albedo + roughness + bump)
-  function buildViperScaleCanvases(variant = 'chrome') {
-    const colorCanvas = document.createElement('canvas');
-    const bumpCanvas = document.createElement('canvas');
-    const roughCanvas = document.createElement('canvas');
-    colorCanvas.width = bumpCanvas.width = roughCanvas.width = 512;
-    colorCanvas.height = bumpCanvas.height = roughCanvas.height = 512;
-
-    const cCtx = colorCanvas.getContext('2d');
-    const bCtx = bumpCanvas.getContext('2d');
-    const rCtx = roughCanvas.getContext('2d');
-
-    const isSteel = variant === 'steel';
-    cCtx.fillStyle = isSteel ? '#121218' : '#3a3a45';
-    cCtx.fillRect(0, 0, 512, 512);
-    bCtx.fillStyle = '#0f0f0f';
-    bCtx.fillRect(0, 0, 512, 512);
-    rCtx.fillStyle = '#707070';
-    rCtx.fillRect(0, 0, 512, 512);
-
-    const rows = 16;
-    const cols = 12;
-    const dx = 512 / rows;
-    const dy = 512 / cols;
-
-    for (let r = -1; r <= rows; r++) {
-      for (let col = -1; col <= cols; col++) {
-        const cx = r * dx + (col % 2 === 0 ? 0 : dx * 0.5);
-        const cy = col * dy;
-
-        const drawScale = (ctx, pad) => {
-          ctx.beginPath();
-          ctx.moveTo(cx + dx * (0.58 - pad), cy);
-          ctx.lineTo(cx, cy + dy * (0.54 - pad));
-          ctx.lineTo(cx - dx * (0.50 - pad), cy);
-          ctx.lineTo(cx, cy - dy * (0.54 - pad));
-          ctx.closePath();
-        };
-
-        const vNorm = ((cy % 512) + 512) % 512 / 512;
-        const isBelly = vNorm > 0.37 && vNorm < 0.63;
-        const chevron = ((r + Math.abs(Math.floor(col - cols * 0.5))) % 4 === 0);
-
-        const gCol = cCtx.createLinearGradient(cx - dx * 0.42, cy, cx + dx * 0.42, cy);
-        if (isBelly) {
-          gCol.addColorStop(0, isSteel ? '#5c5c6c' : '#d8d8e6');
-          gCol.addColorStop(1, isSteel ? '#8e8ea2' : '#ffffff');
-        } else {
-          gCol.addColorStop(0, isSteel ? '#1c1c24' : (chevron ? '#5d5d6d' : '#a8a8ba'));
-          gCol.addColorStop(1, isSteel ? (chevron ? '#444454' : '#76768a') : '#ffffff');
-        }
-        cCtx.fillStyle = gCol;
-        drawScale(cCtx, 0.05);
-        cCtx.fill();
-
-        // Рельефная выпуклая чешуйка с килем по центру
-        const gBump = bCtx.createLinearGradient(cx - dx * 0.42, cy, cx + dx * 0.42, cy);
-        gBump.addColorStop(0, '#444444');
-        gBump.addColorStop(0.65, '#dcdcdc');
-        gBump.addColorStop(1, '#ffffff');
-        bCtx.fillStyle = gBump;
-        drawScale(bCtx, 0.07);
-        bCtx.fill();
-
-        // Зеркальный центр чешуйки
-        rCtx.fillStyle = isSteel ? '#282828' : '#181818';
-        drawScale(rCtx, 0.10);
-        rCtx.fill();
-      }
-    }
-
-    return { colorCanvas, bumpCanvas, roughCanvas };
-  }
-
-  // Текстура радиального свечения вокруг глаз гадюки
-  function buildGlowSpriteCanvas() {
-    const c = document.createElement('canvas');
-    c.width = 64;
-    c.height = 64;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.3, 'rgba(255,255,255,0.65)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-    return c;
-  }
-
-  const sharedEnvCanvas = buildStudioEnvCanvas();
-  const sharedGlowCanvas = buildGlowSpriteCanvas();
-  const scaleCanvasesChrome = buildViperScaleCanvases('chrome');
-  const scaleCanvasesSteel = buildViperScaleCanvases('steel');
-
-  const eyeMaterialRegistry = [];
-  const eyeSpriteMaterialRegistry = [];
-  const accentLightRegistry = [];
-  const accentFxMaterialRegistry = [];
-
-  function createSnakeMaterialsForContext(variant = 'chrome') {
-    const src = variant === 'steel' ? scaleCanvasesSteel : scaleCanvasesChrome;
-    const colorTex = new THREE.CanvasTexture(src.colorCanvas);
-    const bumpTex = new THREE.CanvasTexture(src.bumpCanvas);
-    const roughTex = new THREE.CanvasTexture(src.roughCanvas);
-
-    [colorTex, bumpTex, roughTex].forEach(t => {
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(16, 2);
-      t.needsUpdate = true;
-    });
-    colorTex.encoding = THREE.sRGBEncoding;
-
-    return new THREE.MeshStandardMaterial({
-      color: variant === 'steel' ? 0xc2c2d4 : 0xffffff,
-      map: colorTex,
-      bumpMap: bumpTex,
-      bumpScale: 0.036,
-      roughnessMap: roughTex,
-      metalness: 0.96,
-      roughness: 0.14,
-      envMapIntensity: 1.95
-    });
-  }
-
-  function createChromeMaterial(variant = 'chrome') {
-    if (variant === 'steel') {
-      return new THREE.MeshStandardMaterial({
-        color: 0x3b3b48,
-        metalness: 0.95,
-        roughness: 0.15,
-        envMapIntensity: 1.9
-      });
-    }
-    return new THREE.MeshStandardMaterial({
-      color: 0xf4f4fa,
-      metalness: 0.97,
-      roughness: 0.10,
-      envMapIntensity: 2.0
-    });
-  }
-
-  function createEyeMaterial() {
-    const eyeHex = getThemeEyeHex(currentSiteTheme);
-    const mat = new THREE.MeshStandardMaterial({
-      color: eyeHex,
-      emissive: eyeHex,
-      emissiveIntensity: 3.2,
-      roughness: 0.06,
-      metalness: 0.1
-    });
-    eyeMaterialRegistry.push(mat);
-    return mat;
-  }
-
-  function createEyeGlowSprite() {
-    const tex = new THREE.CanvasTexture(sharedGlowCanvas);
-    const mat = new THREE.SpriteMaterial({
-      map: tex,
-      color: getThemeEyeHex(currentSiteTheme),
-      transparent: true,
-      opacity: 0.82,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
-    eyeSpriteMaterialRegistry.push(mat);
-    const sp = new THREE.Sprite(mat);
-    sp.scale.set(0.45, 0.45, 1);
-    return sp;
-  }
-
-  update3DTheme = (theme) => {
-    const hex = getThemeEyeHex(theme);
-    for (const mat of eyeMaterialRegistry) {
-      mat.color.setHex(hex);
-      mat.emissive.setHex(hex);
-    }
-    for (const spMat of eyeSpriteMaterialRegistry) {
-      spMat.color.setHex(hex);
-    }
-    for (const light of accentLightRegistry) {
-      light.color.setHex(hex);
-    }
-    for (const fxMat of accentFxMaterialRegistry) {
-      fxMat.color.setHex(hex);
-      if (fxMat.emissive) fxMat.emissive.setHex(hex);
-    }
-  };
-
-  // Тело змеи: Parallel Transport Frame + выраженный капюшон кобры/гадюки + сужение к хвосту
-  function buildViperBodyGeometry(curve, opts = {}) {
-    const tubularSegments = opts.tubularSegments || 132;
-    const radialSegments = opts.radialSegments || 22;
-    const maxRadius = opts.maxRadius || 0.11;
-    const hoodFactor = opts.hoodFactor !== undefined ? opts.hoodFactor : 0.42;
-    const initialDorsal = (opts.initialDorsal || new THREE.Vector3(0, 1, 0)).clone().normalize();
-
-    const points = [];
-    const tangents = [];
-    const normals = [];
-    const binormals = [];
-
-    for (let i = 0; i <= tubularSegments; i++) {
-      const u = i / tubularSegments;
-      points.push(curve.getPointAt(u));
-      tangents.push(curve.getTangentAt(u).normalize());
-    }
-
-    let n0 = initialDorsal.clone().addScaledVector(tangents[0], -initialDorsal.dot(tangents[0]));
-    if (n0.lengthSq() < 1e-6) {
-      const fallback = Math.abs(tangents[0].y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
-      n0 = fallback.addScaledVector(tangents[0], -fallback.dot(tangents[0]));
-    }
-    n0.normalize();
-    normals.push(n0);
-    binormals.push(new THREE.Vector3().crossVectors(tangents[0], n0).normalize());
-
-    const qStep = new THREE.Quaternion();
-    for (let i = 1; i <= tubularSegments; i++) {
-      qStep.setFromUnitVectors(tangents[i - 1], tangents[i]);
-      const n = normals[i - 1].clone().applyQuaternion(qStep);
-      n.addScaledVector(tangents[i], -n.dot(tangents[i])).normalize();
-      const b = new THREE.Vector3().crossVectors(tangents[i], n).normalize();
-      normals.push(n);
-      binormals.push(b);
-    }
-
-    const cols = radialSegments + 1;
-    const positions = [];
-    const uvs = [];
-    const indices = [];
-
-    for (let i = 0; i <= tubularSegments; i++) {
-      const u = i / tubularSegments;
-      const p = points[i];
-      const N = normals[i];
-      const B = binormals[i];
-
-      const neckPinch = 0.68 + 0.32 * Math.sin(Math.min(u / 0.10, 1) * Math.PI * 0.5);
-      const hoodPulse = Math.exp(-Math.pow((u - 0.11) / 0.075, 2));
-      const hoodFlare = 1.0 + hoodFactor * 0.38 * hoodPulse;
-      const tailT = Math.max(0, (u - 0.22) / 0.78);
-      const taper = Math.pow(Math.max(0.008, 1 - tailT), 0.95);
-      const baseR = i === tubularSegments ? 0.002 * maxRadius : maxRadius * neckPinch * hoodFlare * taper;
-      const hoodLateral = 1.08 + hoodFactor * hoodPulse;
-
-      for (let j = 0; j <= radialSegments; j++) {
-        const v = j / radialSegments;
-        const theta = v * Math.PI * 2;
-        const cosT = Math.cos(theta);
-        const sinT = Math.sin(theta);
-
-        const ridge = cosT > 0.25 ? Math.pow(cosT, 6) * 0.22 * (1 - 0.55 * u) : 0;
-        const rN = baseR * ((cosT < 0 ? 0.78 : 0.95) + ridge) * cosT;
-        const rB = baseR * hoodLateral * sinT;
-
-        positions.push(
-          p.x + N.x * rN + B.x * rB,
-          p.y + N.y * rN + B.y * rB,
-          p.z + N.z * rN + B.z * rB
-        );
-        uvs.push(u, v);
-      }
-    }
-
-    for (let i = 0; i < tubularSegments; i++) {
-      for (let j = 0; j < radialSegments; j++) {
-        const a = i * cols + j;
-        const b = (i + 1) * cols + j;
-        const c = (i + 1) * cols + (j + 1);
-        const d = i * cols + (j + 1);
-        indices.push(a, d, b);
-        indices.push(d, c, b);
-      }
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-
-    const nAttr = geo.attributes.normal;
-    for (let i = 0; i <= tubularSegments; i++) {
-      const idx0 = (i * cols) * 3;
-      const idxLast = (i * cols + radialSegments) * 3;
-      const nx = nAttr.array[idx0] + nAttr.array[idxLast];
-      const ny = nAttr.array[idx0 + 1] + nAttr.array[idxLast + 1];
-      const nz = nAttr.array[idx0 + 2] + nAttr.array[idxLast + 2];
-      const len = Math.hypot(nx, ny, nz) || 1;
-      nAttr.array[idx0] = nAttr.array[idxLast] = nx / len;
-      nAttr.array[idx0 + 1] = nAttr.array[idxLast + 1] = ny / len;
-      nAttr.array[idx0 + 2] = nAttr.array[idxLast + 2] = nz / len;
-    }
-    nAttr.needsUpdate = true;
-
-    return {
-      geometry: geo,
-      neckFrame: {
-        pos: points[0],
-        tangent: tangents[0],
-        normal: normals[0],
-        binormal: binormals[0]
-      }
-    };
-  }
-
-  function buildUpperSkullGeometry() {
-    const steps = 20;
-    const rad = 20;
-    const cols = rad + 1;
-    const positions = [];
-    const indices = [];
-
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const z = -0.15 + t * 1.28;
-
-      let halfW;
-      if (t < 0.28) {
-        halfW = 0.28 + 0.42 * Math.sin((t / 0.28) * Math.PI * 0.5);
-      } else {
-        const st = (t - 0.28) / 0.72;
-        halfW = 0.70 * (1 - Math.pow(st, 1.32)) + 0.08 * (1 - st);
-      }
-      if (t > 0.94) halfW *= Math.max(0.06, (1 - t) / 0.06);
-
-      const archH = t < 0.34
-        ? 0.26 + 0.16 * (t / 0.34)
-        : 0.42 * (1 - Math.pow((t - 0.34) / 0.66, 1.15)) + 0.06;
-
-      for (let j = 0; j <= rad; j++) {
-        const theta = (j / rad) * Math.PI * 2;
-        const sinT = Math.sin(theta);
-        const cosT = Math.cos(theta);
-
-        let x = sinT * halfW;
-        let y;
-
-        if (cosT >= -0.12) {
-          y = Math.max(0, cosT) * archH;
-          const browMask = Math.exp(-Math.pow((t - 0.50) / 0.16, 2));
-          const sideMask = Math.exp(-Math.pow((Math.abs(sinT) - 0.66) / 0.22, 2));
-          y += browMask * sideMask * 0.17;
-          if (t > 0.38 && Math.abs(sinT) < 0.32) {
-            y -= 0.035 * (1 - Math.abs(sinT) / 0.32);
-          }
-        } else {
-          y = 0.02 + (cosT + 0.12) * 0.05;
-          x *= 0.86;
-        }
-
-        if (i === 0 || i === steps) {
-          const capScale = i === 0 ? 0.50 : 0.04;
-          x *= capScale;
-          y *= capScale;
-        }
-        positions.push(x, y, z);
-      }
-    }
-
-    for (let i = 0; i < steps; i++) {
-      for (let j = 0; j < rad; j++) {
-        const a = i * cols + j;
-        const b = (i + 1) * cols + j;
-        const c = (i + 1) * cols + (j + 1);
-        const d = i * cols + (j + 1);
-        indices.push(a, b, d);
-        indices.push(b, c, d);
-      }
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    return geo;
-  }
-
-  function buildLowerJawGeometry() {
-    const steps = 14;
-    const rad = 14;
-    const cols = rad + 1;
-    const positions = [];
-    const indices = [];
-
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const z = t * 0.98;
-      const halfW = t < 0.25
-        ? 0.34 + 0.14 * (t / 0.25)
-        : 0.48 * (1 - Math.pow((t - 0.25) / 0.75, 1.35)) + 0.05;
-      const depth = 0.15 * (1 - 0.55 * t);
-
-      for (let j = 0; j <= rad; j++) {
-        const theta = (j / rad) * Math.PI * 2;
-        const sinT = Math.sin(theta);
-        const cosT = Math.cos(theta);
-
-        let x = sinT * (i === steps ? 0.04 : halfW);
-        let y = cosT < 0 ? cosT * depth : cosT * 0.03;
-        if (i === 0) { x *= 0.62; y *= 0.62; }
-        positions.push(x, y, z);
-      }
-    }
-
-    for (let i = 0; i < steps; i++) {
-      for (let j = 0; j < rad; j++) {
-        const a = i * cols + j;
-        const b = (i + 1) * cols + j;
-        const c = (i + 1) * cols + (j + 1);
-        const d = i * cols + (j + 1);
-        indices.push(a, b, d);
-        indices.push(b, c, d);
-      }
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    return geo;
-  }
-
-  const sharedUpperSkullGeo = buildUpperSkullGeometry();
-  const sharedLowerJawGeo = buildLowerJawGeometry();
-  const sharedFangMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    metalness: 0.45,
-    roughness: 0.08,
-    emissive: 0x3f3f46
-  });
-  const sharedTongueMat = new THREE.MeshStandardMaterial({
-    color: 0xf43f5e,
-    emissive: 0xe11d48,
-    emissiveIntensity: 1.45,
-    roughness: 0.18,
-    metalness: 0.2
-  });
-  const sharedPupilMat = new THREE.MeshBasicMaterial({ color: 0x030305 });
-
-  function buildViperHeadGroup(bodyMat, headScale = 0.36) {
-    const headRoot = new THREE.Group();
-    const scaled = new THREE.Group();
-    scaled.scale.setScalar(headScale);
-    headRoot.add(scaled);
-
-    const upperSkull = new THREE.Mesh(sharedUpperSkullGeo, bodyMat);
-    scaled.add(upperSkull);
-
-    // Двойные готические надбровные рога гадюки
-    [-1, 1].forEach(side => {
-      const browMain = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.56, 6), bodyMat);
-      browMain.position.set(side * 0.37, 0.30, 0.38);
-      browMain.rotation.set(-Math.PI * 0.35, side * 0.26, side * -0.46);
-      browMain.scale.set(0.62, 1, 0.95);
-      scaled.add(browMain);
-
-      const browSub = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 5), bodyMat);
-      browSub.position.set(side * 0.44, 0.24, 0.22);
-      browSub.rotation.set(-Math.PI * 0.38, side * 0.34, side * -0.58);
-      scaled.add(browSub);
-    });
-
-    // Светящиеся глаза + ореол сияния (Sprite)
-    const eyeMat = createEyeMaterial();
-    const eyeGeo = new THREE.SphereGeometry(0.11, 14, 12);
-    const pupilGeo = new THREE.BoxGeometry(0.025, 0.14, 0.044);
-
-    [-1, 1].forEach(side => {
-      const eyeGroup = new THREE.Group();
-      eyeGroup.position.set(side * 0.36, 0.16, 0.59);
-      eyeGroup.rotation.set(-0.12, side * 0.34, side * -0.18);
-
-      const eyeMesh = new THREE.Mesh(eyeGeo, eyeMat);
-      eyeMesh.scale.set(0.78, 0.65, 1.45);
-      eyeGroup.add(eyeMesh);
-
-      const pupil = new THREE.Mesh(pupilGeo, sharedPupilMat);
-      pupil.position.set(side * 0.072, 0, 0.026);
-      eyeGroup.add(pupil);
-
-      const glowSprite = createEyeGlowSprite();
-      glowSprite.position.set(side * 0.09, 0, 0.04);
-      eyeGroup.add(glowSprite);
-
-      scaled.add(eyeGroup);
-    });
-
-    // Изогнутые острые клыки (2 верхних + 2 нижних)
-    const fangGeo = new THREE.ConeGeometry(0.044, 0.32, 10);
-    [-1, 1].forEach(side => {
-      const fang = new THREE.Mesh(fangGeo, sharedFangMat);
-      fang.position.set(side * 0.145, -0.12, 0.80);
-      fang.rotation.set(Math.PI + 0.22, 0, side * -0.08);
-      scaled.add(fang);
-    });
-
-    const jawPivot = new THREE.Group();
-    jawPivot.position.set(0, -0.04, 0.04);
-    jawPivot.rotation.x = 0.44;
-    const lowerJaw = new THREE.Mesh(sharedLowerJawGeo, bodyMat);
-    jawPivot.add(lowerJaw);
-
-    const lowerToothGeo = new THREE.ConeGeometry(0.025, 0.14, 8);
-    [-1, 1].forEach(side => {
-      const lt = new THREE.Mesh(lowerToothGeo, sharedFangMat);
-      lt.position.set(side * 0.10, 0.05, 0.78);
-      lt.rotation.x = -0.15;
-      jawPivot.add(lt);
-    });
-    scaled.add(jawPivot);
-
-    // Длинный раздвоенный язык
-    const tonguePivot = new THREE.Group();
-    tonguePivot.position.set(0, -0.04, 0.48);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.76, 6), sharedTongueMat);
-    stem.rotation.x = Math.PI * 0.5;
-    stem.position.z = 0.38;
-    tonguePivot.add(stem);
-
-    [-1, 1].forEach(side => {
-      const fork = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.26, 6), sharedTongueMat);
-      fork.rotation.x = Math.PI * 0.5;
-      fork.rotation.z = side * -0.48;
-      fork.position.set(side * 0.052, 0, 0.82);
-      tonguePivot.add(fork);
-    });
-    scaled.add(tonguePivot);
-
-    return { headRoot, jawPivot, tonguePivot, eyeMat };
-  }
-
-  function createViperFromCurve(curve, opts = {}) {
-    const skinMat = createSnakeMaterialsForContext(opts.variant || 'chrome');
-    const { geometry, neckFrame } = buildViperBodyGeometry(curve, opts);
-    const bodyMesh = new THREE.Mesh(geometry, skinMat);
-
-    const headScale = opts.headScale || 0.36;
-    const headRig = buildViperHeadGroup(skinMat, headScale);
-
-    const forward = neckFrame.tangent.clone().negate();
-    const basis = new THREE.Matrix4().makeBasis(neckFrame.binormal, neckFrame.normal, forward);
-    headRig.headRoot.quaternion.setFromRotationMatrix(basis);
-    headRig.headRoot.position.copy(neckFrame.pos);
-
-    const viperGroup = new THREE.Group();
-    viperGroup.add(bodyMesh);
-    viperGroup.add(headRig.headRoot);
-
-    return {
-      group: viperGroup,
-      headRoot: headRig.headRoot,
-      baseHeadQuat: headRig.headRoot.quaternion.clone(),
-      jawPivot: headRig.jawPivot,
-      tonguePivot: headRig.tonguePivot,
-      eyeMat: headRig.eyeMat,
-      phase: opts.phase || 0
-    };
-  }
-
-  function animateViperFace(viper, elapsed, surge = 0) {
-    const p = elapsed + viper.phase;
-    viper.jawPivot.rotation.x = 0.40 + Math.sin(p * 2.2) * 0.07 + surge * 0.24;
-
-    const cycle = (p * 0.58) % 1;
-    const active = cycle < 0.40 ? Math.sin((cycle / 0.40) * Math.PI) : 0;
-    const ext = Math.max(active, surge * 0.92);
-    viper.tonguePivot.scale.z = 0.35 + ext * 1.15;
-    viper.tonguePivot.rotation.x = ext > 0.15 ? Math.sin(p * 28) * 0.15 : 0;
-    viper.tonguePivot.rotation.y = ext > 0.15 ? Math.cos(p * 18) * 0.10 : 0;
-
-    viper.eyeMat.emissiveIntensity = 3.0 + Math.sin(p * 3.2) * 0.5 + surge * 3.6;
-  }
-
-  function setupManagedRenderer(canvas, fov, near, far) {
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.32;
-
-    const scene = new THREE.Scene();
-
-    // PMREMGenerator для реалистичного жидкого хрома в конкретном WebGL-контексте
-    try {
-      const rawEnvTex = new THREE.CanvasTexture(sharedEnvCanvas);
-      rawEnvTex.mapping = THREE.EquirectangularReflectionMapping;
-      rawEnvTex.encoding = THREE.sRGBEncoding;
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      pmrem.compileEquirectangularShader();
-      const envRT = pmrem.fromEquirectangular(rawEnvTex);
-      scene.environment = envRT.texture;
-      rawEnvTex.dispose();
-      pmrem.dispose();
-    } catch {
-      const fallbackTex = new THREE.CanvasTexture(sharedEnvCanvas);
-      fallbackTex.mapping = THREE.EquirectangularReflectionMapping;
-      fallbackTex.encoding = THREE.sRGBEncoding;
-      scene.environment = fallbackTex;
-    }
-
-    const camera = new THREE.PerspectiveCamera(fov, 1, near, far);
-
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x0e0e16, 0.85);
-    scene.add(hemi);
-
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.35);
-    keyLight.position.set(4, 7, 7);
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(getThemeEyeHex(currentSiteTheme), 1.9);
-    rimLight.position.set(-5, 2, -3);
-    scene.add(rimLight);
-    accentLightRegistry.push(rimLight);
-
-    const frontFill = new THREE.DirectionalLight(0xe2e8f0, 1.15);
-    frontFill.position.set(-3, -2, 7);
-    scene.add(frontFill);
-
-    return { renderer, scene, camera, rimLight };
-  }
-
-  function create3DEmbersField(count, spreadX, spreadY, spreadZ) {
-    const positions = new Float32Array(count * 3);
-    const colors = new Float32Array(count * 3);
-    const speeds = new Float32Array(count);
-    const themeCol = new THREE.Color(getThemeEyeHex(currentSiteTheme));
-
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * spreadX;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * spreadY;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * spreadZ;
-      speeds[i] = 0.28 + Math.random() * 0.65;
-
-      const c = i % 2 === 0 ? themeCol : new THREE.Color(0xffffff);
-      colors[i * 3] = c.r;
-      colors[i * 3 + 1] = c.g;
-      colors[i * 3 + 2] = c.b;
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-    const mat = new THREE.PointsMaterial({
-      size: 0.09,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
-
-    const points = new THREE.Points(geo, mat);
-    return { points, geo, speeds, spreadY };
-  }
-
-  function registerVisibilityLoop(targetEl, onResize, onTick) {
-    let rafId = null;
-    let isVisible = false;
-    let lastTime = performance.now();
-    let elapsed = 0;
-
-    const syncSize = () => onResize();
-
-    const loop = (now) => {
-      if (!isVisible || document.hidden) {
-        rafId = null;
-        return;
-      }
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-      elapsed += dt;
-      onTick(elapsed, dt);
-      rafId = requestAnimationFrame(loop);
-    };
-
-    const startIfReady = () => {
-      if (isVisible && !document.hidden && !rafId) {
-        lastTime = performance.now();
-        syncSize();
-        rafId = requestAnimationFrame(loop);
-      }
-    };
-
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-          isVisible = entry.isIntersecting;
-          if (isVisible) startIfReady();
-        }
-      }, { threshold: 0.02 });
-      io.observe(targetEl);
-    } else {
-      isVisible = true;
-      startIfReady();
-    }
-
-    if ('ResizeObserver' in window) {
-      const ro = new ResizeObserver(() => syncSize());
-      ro.observe(targetEl);
-    } else {
-      window.addEventListener('resize', syncSize);
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) startIfReady();
-    });
-  }
-
-  /* --------------------------------------------------------------------
-     1. HERO: ДВЕ ПЕРЕПЛЕТАЮЩИЕСЯ ЗМЕИ-ГАДЮКИ ВОКРУГ 3D-КОЛЬЦА И RR
-     -------------------------------------------------------------------- */
-  try {
-    const heroCanvas = document.getElementById('heroSnakesCanvas');
-    if (heroCanvas) {
-      const { renderer, scene, camera } = setupManagedRenderer(heroCanvas, 38, 0.1, 40);
-      camera.position.set(0, 0, 10.8);
-
-      const heroRig = new THREE.Group();
-      scene.add(heroRig);
-
-      const ringMat = createChromeMaterial('steel');
-      const trimMat = createChromeMaterial('chrome');
-      const mainRing = new THREE.Mesh(new THREE.TorusGeometry(2.38, 0.05, 16, 112), ringMat);
-      const innerRing = new THREE.Mesh(new THREE.TorusGeometry(2.24, 0.02, 10, 112), trimMat);
-      heroRig.add(mainRing, innerRing);
-
-      // Готические хром-шипы по 8 направлениям кольца
-      for (let k = 0; k < 8; k++) {
-        const ang = (k / 8) * Math.PI * 2;
-        const spike = new THREE.Mesh(new THREE.OctahedronGeometry(k % 2 === 0 ? 0.13 : 0.08, 0), trimMat);
-        spike.position.set(Math.cos(ang) * 2.38, Math.sin(ang) * 2.38, 0);
-        spike.scale.set(0.65, 1.45, 0.65);
-        spike.rotation.z = ang - Math.PI * 0.5;
-        heroRig.add(spike);
-      }
-
-      const surgeLight = new THREE.PointLight(getThemeEyeHex(currentSiteTheme), 0, 14);
-      surgeLight.position.set(0, 0, 2.6);
-      heroRig.add(surgeLight);
-      accentLightRegistry.push(surgeLight);
-
-      const heroEmbers = create3DEmbersField(52, 6.6, 6.6, 3.2);
-      scene.add(heroEmbers.points);
-
-      function makeHeroSnakeCurve(angleOffset) {
-        const pts = [];
-        const steps = 48;
-        const startA = 0.68 + angleOffset;
-        const arc = Math.PI * 1.58;
-
-        for (let i = 0; i <= steps; i++) {
-          const u = i / steps;
-          const a = startA + u * arc;
-          const rWave = Math.sin(u * Math.PI * 2.6) * 0.34;
-          const zWave = Math.cos(u * Math.PI * 2.6) * 0.38;
-          const frontLift = Math.exp(-u * 12) * 0.96;
-          const inwardNeck = Math.exp(-u * 10) * 0.28;
-          const r = 2.40 + rWave - inwardNeck;
-          const z = zWave + frontLift;
-          pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, z));
-        }
-        return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
-      }
-
-      const heroSnakeA = createViperFromCurve(makeHeroSnakeCurve(0), {
-        variant: 'chrome',
-        maxRadius: 0.115,
-        headScale: 0.39,
-        hoodFactor: 0.45,
-        tubularSegments: 132,
-        initialDorsal: new THREE.Vector3(0, 0, 1),
-        phase: 0
-      });
-      const heroSnakeB = createViperFromCurve(makeHeroSnakeCurve(Math.PI), {
-        variant: 'steel',
-        maxRadius: 0.115,
-        headScale: 0.39,
-        hoodFactor: 0.45,
-        tubularSegments: 132,
-        initialDorsal: new THREE.Vector3(0, 0, 1),
-        phase: 1.7
-      });
-
-      heroRig.add(heroSnakeA.group, heroSnakeB.group);
-
-      let surgeEnergy = 0;
-      let spinImpulse = 0;
-      triggerHero3DSurge = () => {
-        surgeEnergy = 1.0;
-        spinImpulse += Math.PI * 1.25;
-      };
-
-      let smoothRotX = 0;
-      let smoothRotY = 0;
-      const tmpQuat = new THREE.Quaternion();
-      const tmpEuler = new THREE.Euler();
-
-      registerVisibilityLoop(
-        heroCanvas,
-        () => {
-          const w = Math.max(1, heroCanvas.clientWidth);
-          const h = Math.max(1, heroCanvas.clientHeight);
-          renderer.setSize(w, h, false);
-          camera.aspect = w / h;
-          camera.updateProjectionMatrix();
-        },
-        (elapsed, dt) => {
-          surgeEnergy = Math.max(0, surgeEnergy - dt * 1.15);
-          spinImpulse *= Math.exp(-dt * 3.8);
-
-          const targetX = heroMouseNormY * 0.24;
-          const targetY = heroMouseNormX * 0.30;
-          smoothRotX += (targetX - smoothRotX) * Math.min(1, dt * 6);
-          smoothRotY += (targetY - smoothRotY) * Math.min(1, dt * 6);
-
-          heroRig.rotation.x = smoothRotX + Math.sin(elapsed * 0.9) * 0.04;
-          heroRig.rotation.y = smoothRotY + Math.cos(elapsed * 0.7) * 0.05;
-          heroRig.rotation.z = elapsed * 0.16 + spinImpulse;
-          heroRig.position.y = Math.sin(elapsed * 1.35) * 0.08;
-
-          surgeLight.intensity = surgeEnergy * 5.6;
-
-          const ePos = heroEmbers.geo.attributes.position;
-          for (let i = 0; i < heroEmbers.speeds.length; i++) {
-            let y = ePos.getY(i) + dt * heroEmbers.speeds[i] * (1 + surgeEnergy * 3);
-            if (y > heroEmbers.spreadY * 0.5) y = -heroEmbers.spreadY * 0.5;
-            ePos.setY(i, y);
-          }
-          ePos.needsUpdate = true;
-          heroEmbers.points.rotation.y = elapsed * 0.15;
-
-          [heroSnakeA, heroSnakeB].forEach((s) => {
-            tmpEuler.set(heroMouseNormY * 0.20, heroMouseNormX * 0.24, 0);
-            tmpQuat.setFromEuler(tmpEuler);
-            s.headRoot.quaternion.copy(s.baseHeadQuat).multiply(tmpQuat);
-            animateViperFace(s, elapsed, surgeEnergy);
-          });
-
-          renderer.render(scene, camera);
-        }
-      );
-    }
-  } catch (err) {
-    console.warn('[Viper3D Hero]', err);
-  }
-
-  /* --------------------------------------------------------------------
-     2. MAIN STAGE: ДВЕ ВЕЛИЧЕСТВЕННЫЕ СВЁРНУТЫЕ 3D-ГАДЮКИ НА ПЬЕДЕСТАЛАХ + RR FX
-     -------------------------------------------------------------------- */
-  try {
-    const stageBanner = document.getElementById('stageBanner');
-    const stageCanvas = document.getElementById('stageSnakesCanvas');
-    if (stageBanner && stageCanvas) {
-      const { renderer, scene, camera } = setupManagedRenderer(stageCanvas, 34, 0.1, 40);
-      camera.position.set(0, 0.02, 6.4);
-
-      // Фоновый вращающийся 3D сигил RR и объёмные концертные лучи
-      const stageCenterSigil = new THREE.Group();
-      stageCenterSigil.position.set(0, 0, -1.9);
-      scene.add(stageCenterSigil);
-
-      const sigilRingMat = new THREE.MeshBasicMaterial({
-        color: getThemeEyeHex(currentSiteTheme),
-        transparent: true,
-        opacity: 0.32,
-        blending: THREE.AdditiveBlending
-      });
-      accentFxMaterialRegistry.push(sigilRingMat);
-
-      const outerSigilRing = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.016, 8, 64), sigilRingMat);
-      const innerSigilDiamond = new THREE.Mesh(new THREE.RingGeometry(0.78, 0.81, 4), new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.20,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending
-      }));
-      stageCenterSigil.add(outerSigilRing, innerSigilDiamond);
-
-      const beamMat = new THREE.MeshBasicMaterial({
-        color: getThemeEyeHex(currentSiteTheme),
-        transparent: true,
-        opacity: 0.095,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-      accentFxMaterialRegistry.push(beamMat);
-
-      const beamGeo = new THREE.ConeGeometry(1.5, 5.6, 16, 1, true);
-      beamGeo.translate(0, -2.8, 0);
-      const beamLeft = new THREE.Mesh(beamGeo, beamMat);
-      beamLeft.position.set(-2.4, 2.7, -1.4);
-      const beamRight = new THREE.Mesh(beamGeo, beamMat);
-      beamRight.position.set(2.4, 2.7, -1.4);
-      scene.add(beamLeft, beamRight);
-
-      const stageEmbers = create3DEmbersField(78, 12.0, 3.4, 2.6);
-      scene.add(stageEmbers.points);
-
-      const leftHolder = new THREE.Group();
-      const rightHolder = new THREE.Group();
-      scene.add(leftHolder, rightHolder);
-
-      // Кривая свёрнутой в 1.5 кольца у основания кобры/гадюки с гордой стойкой и капюшоном
-      function makeCoiledStageViperCurve(side) {
-        // side: -1 (левый страж, смотрит на сцену и в зал), +1 (правый страж)
-        const pts = [
-          new THREE.Vector3(side * -0.34,  0.54,  0.58), // голова смотрит к центру и вперёд
-          new THREE.Vector3(side * -0.14,  0.52,  0.24), // высокий изгиб шеи
-          new THREE.Vector3(side *  0.14,  0.26, -0.06), // раскрытый капюшон назад
-          new THREE.Vector3(side *  0.04, -0.12,  0.10), // стройная грудная дуга
-          new THREE.Vector3(side * -0.26, -0.44,  0.34), // переход в первое кольцо
-          new THREE.Vector3(side *  0.05, -0.58,  0.46), // передняя дуга кольца
-          new THREE.Vector3(side *  0.42, -0.66,  0.10), // правый бок кольца
-          new THREE.Vector3(side *  0.12, -0.72, -0.38), // задняя дуга кольца
-          new THREE.Vector3(side * -0.40, -0.78, -0.22), // внешний оборот кольца
-          new THREE.Vector3(side * -0.36, -0.82,  0.34), // передний оборот нижнего кольца
-          new THREE.Vector3(side *  0.22, -0.84,  0.46), // хвост огибает спереди
-          new THREE.Vector3(side *  0.52, -0.85,  0.06)  // кончик хвоста
-        ];
-        return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.52);
-      }
-
-      function addStagePlinth(holder) {
-        const plinthMat = createChromeMaterial('steel');
-        const glowRingMat = createEyeMaterial();
-        const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.65, 0.06, 36), plinthMat);
-        disk.position.set(0, -0.90, 0.04);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.60, 0.015, 8, 48), glowRingMat);
-        rim.rotation.x = Math.PI * 0.5;
-        rim.position.set(0, -0.87, 0.04);
-        holder.add(disk, rim);
-      }
-
-      const leftGuard = createViperFromCurve(makeCoiledStageViperCurve(-1), {
-        variant: 'chrome',
-        maxRadius: 0.115,
-        headScale: 0.36,
-        hoodFactor: 0.55,
-        tubularSegments: 136,
-        initialDorsal: new THREE.Vector3(0, 0.4, 1),
-        phase: 0
-      });
-
-      const rightGuard = createViperFromCurve(makeCoiledStageViperCurve(1), {
-        variant: 'chrome',
-        maxRadius: 0.115,
-        headScale: 0.36,
-        hoodFactor: 0.55,
-        tubularSegments: 136,
-        initialDorsal: new THREE.Vector3(0, 0.4, 1),
-        phase: 1.55
-      });
-
-      addStagePlinth(leftHolder);
-      addStagePlinth(rightHolder);
-      leftHolder.add(leftGuard.group);
-      rightHolder.add(rightGuard.group);
-
-      const updateStageAnchors = () => {
-        const w = Math.max(1, stageCanvas.clientWidth);
-        const h = Math.max(1, stageCanvas.clientHeight);
-        renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-
-        const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camera.position.z;
-        const halfW = halfH * camera.aspect;
-        const compact = w < 640;
-        const sc = compact ? 0.68 : (w < 960 ? 0.88 : 1.05);
-        const anchorX = Math.max(1.30, halfW * (compact ? 0.77 : 0.72));
-
-        leftHolder.position.set(-anchorX, 0.04, 0.15);
-        leftHolder.scale.setScalar(sc);
-        leftHolder.rotation.y = 0.22;
-
-        rightHolder.position.set(anchorX, 0.04, 0.15);
-        rightHolder.scale.setScalar(sc);
-        rightHolder.rotation.y = -0.22;
-      };
-
-      registerVisibilityLoop(
-        stageBanner,
-        updateStageAnchors,
-        (elapsed, dt) => {
-          leftGuard.group.position.y = Math.sin(elapsed * 1.35) * 0.025;
-          leftGuard.group.rotation.z = Math.sin(elapsed * 0.9) * 0.025;
-
-          rightGuard.group.position.y = Math.sin(elapsed * 1.35 + 0.6) * 0.025;
-          rightGuard.group.rotation.z = -Math.sin(elapsed * 0.9 + 0.6) * 0.025;
-
-          animateViperFace(leftGuard, elapsed, 0);
-          animateViperFace(rightGuard, elapsed, 0);
-
-          outerSigilRing.rotation.z = elapsed * 0.35;
-          innerSigilDiamond.rotation.z = -elapsed * 0.28;
-          stageCenterSigil.scale.setScalar(1 + Math.sin(elapsed * 2.4) * 0.06);
-
-          beamLeft.rotation.z = 0.28 + Math.sin(elapsed * 1.1) * 0.22;
-          beamRight.rotation.z = -0.28 - Math.sin(elapsed * 1.1) * 0.22;
-
-          const sPos = stageEmbers.geo.attributes.position;
-          for (let i = 0; i < stageEmbers.speeds.length; i++) {
-            let y = sPos.getY(i) + dt * stageEmbers.speeds[i];
-            if (y > stageEmbers.spreadY * 0.5) y = -stageEmbers.spreadY * 0.5;
-            sPos.setY(i, y);
-          }
-          sPos.needsUpdate = true;
-
-          renderer.render(scene, camera);
-        }
-      );
-    }
-  } catch (err) {
-    console.warn('[Viper3D Stage]', err);
-  }
-
-  /* --------------------------------------------------------------------
-     3. FOOTER: КОМПАКТНЫЙ СКРУЧЕННЫЙ 3D-УРОБОРОС НАД ЛОГОТИПОМ VIPERR
-     -------------------------------------------------------------------- */
-  try {
-    const footerCanvas = document.getElementById('footerSnakeCanvas');
-    if (footerCanvas) {
-      const { renderer, scene, camera } = setupManagedRenderer(footerCanvas, 34, 0.1, 30);
-      camera.position.set(0, 1.35, 4.5);
-      camera.lookAt(0, 0, 0);
-
-      const ouroRig = new THREE.Group();
-      scene.add(ouroRig);
-
-      const pts = [];
-      const steps = 44;
-      const startA = 0.25;
-      const sweep = Math.PI * 1.78;
-      for (let i = 0; i <= steps; i++) {
-        const u = i / steps;
-        const a = startA + u * sweep;
-        const r = 1.08 + Math.sin(u * Math.PI * 3) * 0.08;
-        const y = Math.sin(u * Math.PI * 2) * 0.16 + (u < 0.14 ? (0.14 - u) * 0.72 : 0);
-        pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
-      }
-      const ouroCurve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
-
-      const ouroSnake = createViperFromCurve(ouroCurve, {
-        variant: 'chrome',
-        maxRadius: 0.115,
-        headScale: 0.36,
-        hoodFactor: 0.35,
-        tubularSegments: 112,
-        initialDorsal: new THREE.Vector3(0, 1, 0),
-        phase: 0.8
-      });
-      ouroRig.add(ouroSnake.group);
-      ouroRig.rotation.x = 0.36;
-
-      registerVisibilityLoop(
-        footerCanvas,
-        () => {
-          const w = Math.max(1, footerCanvas.clientWidth);
-          const h = Math.max(1, footerCanvas.clientHeight);
-          renderer.setSize(w, h, false);
-          camera.aspect = w / h;
-          camera.updateProjectionMatrix();
-        },
-        (elapsed) => {
-          ouroRig.rotation.y = elapsed * 0.45;
-          ouroRig.position.y = Math.sin(elapsed * 1.6) * 0.05;
-          animateViperFace(ouroSnake, elapsed, 0);
-          renderer.render(scene, camera);
-        }
-      );
-    }
-  } catch (err) {
-    console.warn('[Viper3D Footer]', err);
-  }
-})();
-
-/* ======================================================================
-   СЕКРЕТНАЯ ПАСХАЛКА: 5 КЛИКОВ ПО ЗВЕЗДЕ RR + PRELOADER + TOAST
-   ====================================================================== */
 let starClicks = 0, starResetTimer = null;
 function triggerGlitchOverload(fromEasterEgg = false) {
   document.body.classList.add('glitch-burst');
@@ -1410,49 +318,17 @@ function triggerGlitchOverload(fromEasterEgg = false) {
   }
 }
 
-heroEmblem.addEventListener('click', () => {
-  starClicks++;
-  clearTimeout(starResetTimer);
-  starResetTimer = setTimeout(() => { starClicks = 0; }, 2200);
-  if (starClicks >= 5) {
-    starClicks = 0;
-    triggerGlitchOverload(true);
-  }
-});
-
-document.getElementById('enterSiteBtn').addEventListener('click', () => {
-  document.getElementById('preloader').classList.add('hidden');
-});
-
-let toastTimer;
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+if (heroEmblem) {
+  heroEmblem.addEventListener('click', () => {
+    starClicks++;
+    clearTimeout(starResetTimer);
+    starResetTimer = setTimeout(() => { starClicks = 0; }, 2200);
+    if (starClicks >= 5) {
+      starClicks = 0;
+      triggerGlitchOverload(true);
+    }
+  });
 }
-
-function copyRawText(txt, msg) {
-  if (!txt) return;
-  navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast(txt));
-}
-
-function copyTextValue(elId, msg) {
-  const el = document.getElementById(elId);
-  if (!el) return;
-  copyRawText(el.textContent.trim(), msg);
-}
-
-document.getElementById('hudCopyIpBtn').addEventListener('click', () => {
-  copyRawText(EVENT_CONFIG.serverIp, `IP ${EVENT_CONFIG.serverIp} скопирован!`);
-});
-document.getElementById('copyEventIpBtn').addEventListener('click', () => {
-  copyRawText(EVENT_CONFIG.serverIp, `IP ${EVENT_CONFIG.serverIp} скопирован!`);
-});
-document.getElementById('copySupportBtn').addEventListener('click', () => {
-  copyRawText(EVENT_CONFIG.organizerDiscord, `Discord ${EVENT_CONFIG.organizerDiscord} скопирован!`);
-});
 
 /* ======================================================================
    ЖИВАЯ БЕГУЩАЯ ЛЕНТА УЧАСТНИКОВ (REAL TICKETS + РОФЛ-НИКИ)
@@ -1500,6 +376,9 @@ function createAttendeePillNode(item) {
 }
 
 async function loadAttendeesTicker() {
+  const track = byId('attendeesTrack');
+  if (!track) return;
+
   let realAttendees = [];
   try {
     const res = await fetch(`${EVENT_CONFIG.verifyApiUrl}/public/attendees`);
@@ -1510,7 +389,6 @@ async function loadAttendeesTicker() {
   } catch {}
 
   const combined = [...realAttendees, ...CELEB_ROFL];
-  const track = document.getElementById('attendeesTrack');
   track.innerHTML = '';
 
   const frag = document.createDocumentFragment();
@@ -1524,21 +402,19 @@ setInterval(loadAttendeesTicker, 30000);
 /* ======================================================================
    СИМУЛЯТОР ВИДА С МЕСТА (POV): ЗМЕИ-СТРАЖИ С ГОРЯЩИМИ ГЛАЗАМИ + ДЫМ И ЛАЗЕРЫ
    ====================================================================== */
-const povPanel = document.getElementById('povPanel');
-const povCanvas = document.getElementById('povCanvas');
-const povCtx = povCanvas.getContext('2d');
+const povPanel = byId('povPanel');
+const povCanvas = byId('povCanvas');
+const povCtx = povCanvas && povCanvas.getContext ? povCanvas.getContext('2d') : null;
 let currentPovZone = null;
 let povRaf = null;
 let povTick = 0;
 
 function drawPovViperGuardian(ctx, x, floorY, scale, side, tick, eyeColor) {
-  // side: 1 (слева от сцены, смотрит вправо/вперёд), -1 (справа от сцены, смотрит влево/вперёд)
   const sway = Math.sin(tick * 1.5 + (side < 0 ? 1.1 : 0)) * 3.2;
   ctx.save();
   ctx.translate(x, floorY);
   ctx.scale(side * scale, scale);
 
-  // Постамент
   ctx.fillStyle = '#0c0c14';
   ctx.strokeStyle = eyeColor;
   ctx.lineWidth = 1.4;
@@ -1547,12 +423,10 @@ function drawPovViperGuardian(ctx, x, floorY, scale, side, tick, eyeColor) {
   ctx.fill();
   ctx.stroke();
 
-  // Свёрнутые кольца основания + возвышающийся капюшон гадюки
   ctx.fillStyle = '#14141e';
   ctx.strokeStyle = 'rgba(240, 240, 250, 0.85)';
   ctx.lineWidth = 1.6;
 
-  // Нижние кольца
   ctx.beginPath();
   ctx.ellipse(-2, -6, 24, 8, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -1563,23 +437,21 @@ function drawPovViperGuardian(ctx, x, floorY, scale, side, tick, eyeColor) {
   ctx.fill();
   ctx.stroke();
 
-  // Тело, капюшон и раскрытая пасть гадюки с клыками
   ctx.beginPath();
   ctx.moveTo(-10, -15);
-  ctx.bezierCurveTo(-18, -42, -12 + sway * 0.4, -74, -2 + sway * 0.8, -94); // спина и затылок
-  ctx.lineTo(-10 + sway * 0.8, -104); // рог сверху
+  ctx.bezierCurveTo(-18, -42, -12 + sway * 0.4, -74, -2 + sway * 0.8, -94);
+  ctx.lineTo(-10 + sway * 0.8, -104);
   ctx.lineTo(6 + sway, -96);
-  ctx.lineTo(24 + sway, -88); // верхняя челюсть
-  ctx.lineTo(14 + sway, -82); // верхнее нёбо
-  ctx.lineTo(8 + sway, -80);  // зев
-  ctx.lineTo(21 + sway, -72); // нижняя челюсть
+  ctx.lineTo(24 + sway, -88);
+  ctx.lineTo(14 + sway, -82);
+  ctx.lineTo(8 + sway, -80);
+  ctx.lineTo(21 + sway, -72);
   ctx.lineTo(6 + sway, -72);
   ctx.bezierCurveTo(10 + sway * 0.5, -56, 14 + sway * 0.3, -30, 8, -15);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Ребра капюшона (хромированные полосы на шее)
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
   ctx.lineWidth = 1.1;
   for (let r = -62; r <= -28; r += 9) {
@@ -1589,7 +461,6 @@ function drawPovViperGuardian(ctx, x, floorY, scale, side, tick, eyeColor) {
     ctx.stroke();
   }
 
-  // Белые острые клыки
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.moveTo(20 + sway, -87);
@@ -1598,7 +469,6 @@ function drawPovViperGuardian(ctx, x, floorY, scale, side, tick, eyeColor) {
   ctx.closePath();
   ctx.fill();
 
-  // Раздвоенный неоновый язык
   ctx.strokeStyle = eyeColor;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
@@ -1609,7 +479,6 @@ function drawPovViperGuardian(ctx, x, floorY, scale, side, tick, eyeColor) {
   ctx.lineTo(36 + sway, -70);
   ctx.stroke();
 
-  // Яркий светящийся глаз гадюки
   ctx.save();
   ctx.shadowColor = eyeColor;
   ctx.shadowBlur = 12;
@@ -1623,7 +492,7 @@ function drawPovViperGuardian(ctx, x, floorY, scale, side, tick, eyeColor) {
 }
 
 function drawPovFrame() {
-  if (!povPanel.classList.contains('open') || !currentPovZone) {
+  if (!povPanel || !povCtx || !povPanel.classList.contains('open') || !currentPovZone) {
     povRaf = null;
     return;
   }
@@ -1642,7 +511,6 @@ function drawPovFrame() {
   const stageY = isVip ? 42 : (isLeft || isRight ? 54 : 58);
   const eyeColor = getThemeEyeCss(currentSiteTheme);
 
-  // Концертные лазеры и прожекторы от сцены
   for (let b = -2; b <= 2; b++) {
     const beamX = stageX + stageW * (0.5 + b * 0.2) + Math.sin(povTick * 0.9 + b) * 42;
     povCtx.fillStyle = b % 2 === 0 ? 'rgba(56,189,248,0.11)' : 'rgba(225,29,72,0.14)';
@@ -1655,7 +523,6 @@ function drawPovFrame() {
     povCtx.fill();
   }
 
-  // Экран сцены + пульсирующий сигил RR на фоне
   povCtx.fillStyle = '#090910';
   povCtx.fillRect(stageX, stageY, stageW, stageH);
   povCtx.strokeStyle = isVip ? '#f59e0b' : 'rgba(255,255,255,0.6)';
@@ -1683,7 +550,6 @@ function drawPovFrame() {
   povCtx.fillText('VIPERR LIVE', stageX + stageW / 2, stageY + stageH * 0.55);
   povCtx.textAlign = 'left';
 
-  // Два силуэта артистов на сцене
   const floorY = stageY + stageH;
   [0.42, 0.58].forEach((pos, idx) => {
     const ax = stageX + stageW * pos;
@@ -1692,7 +558,6 @@ function drawPovFrame() {
     povCtx.fillRect(ax - 7, floorY - 34 - bounce, 14, 34);
   });
 
-  // Сценический дым вдоль края сцены
   for (let s = 0; s < 6; s++) {
     const sx = stageX + ((s + 0.5) / 6) * stageW + Math.sin(povTick * 0.7 + s) * 18;
     const grad = povCtx.createRadialGradient(sx, floorY, 2, sx, floorY, 52);
@@ -1704,12 +569,10 @@ function drawPovFrame() {
     povCtx.fill();
   }
 
-  // Две свёрнутые 2D-змеи с горящими глазами и клыками по бокам сцены
   const snakeScale = isVip ? 0.68 : (isLeft || isRight ? 0.78 : 0.92);
   drawPovViperGuardian(povCtx, stageX + stageW * 0.13, floorY, snakeScale, 1, povTick, eyeColor);
   drawPovViperGuardian(povCtx, stageX + stageW * 0.87, floorY, snakeScale, -1, povTick, eyeColor);
 
-  // Парящие концертные искры на сцене
   for (let p = 0; p < 12; p++) {
     const px = stageX + ((p * 83 + povTick * 12) % stageW);
     const py = floorY - ((povTick * 24 + p * 31) % stageH);
@@ -1719,7 +582,6 @@ function drawPovFrame() {
   }
   povCtx.globalAlpha = 1;
 
-  // Зрители в зале (впереди снизу)
   const crowdY = isVip ? h - 50 : h - 22;
   const crowdCount = isVip ? 24 : 18;
   for (let c = 0; c < crowdCount; c++) {
@@ -1730,7 +592,6 @@ function drawPovFrame() {
     povCtx.fillRect(cx - 7, crowdY - 50 - jump, 14, 14);
   }
 
-  // Передний план (перила балкона для Боковых или золотые перила + бокал для VIP)
   if (isLeft || isRight || isVip) {
     povCtx.strokeStyle = isVip ? '#f59e0b' : '#e11d48';
     povCtx.lineWidth = 4;
@@ -1759,20 +620,22 @@ function drawPovFrame() {
 }
 
 function openPovPreview(zoneKey) {
+  if (!povPanel) return;
   currentPovZone = zoneKey;
-  const z = ZONES[zoneKey];
-  document.getElementById('povZoneLabel').textContent = `${z.title} (${z.priceText})`;
-  document.getElementById('povZoneLabel').style.color = z.color;
+  const z = ZONES[zoneKey] || ZONES.MAIN_HALL;
+  const lbl = byId('povZoneLabel');
+  if (lbl) {
+    lbl.textContent = `${z.title} (${z.priceText})`;
+    lbl.style.color = z.color;
+  }
   povPanel.classList.add('open');
   povPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  if (!povRaf) povRaf = requestAnimationFrame(drawPovFrame);
+  if (!povRaf && povCtx) povRaf = requestAnimationFrame(drawPovFrame);
 }
 
-document.getElementById('povBuyZoneBtn').addEventListener('click', () => {
-  if (currentPovZone) openTicketModal(currentPovZone);
-});
-document.getElementById('closePovBtn').addEventListener('click', () => {
-  povPanel.classList.remove('open');
+onEl('povBuyZoneBtn', 'click', () => { if (currentPovZone) openTicketModal(currentPovZone); });
+onEl('closePovBtn', 'click', () => {
+  if (povPanel) povPanel.classList.remove('open');
   currentPovZone = null;
 });
 
@@ -1780,8 +643,9 @@ document.getElementById('closePovBtn').addEventListener('click', () => {
    МЕРЧ (С ПРЕДЗАКАЗОМ) И БАР
    ====================================================================== */
 function toggleFacility(type) {
-  const drawer = document.getElementById('facilityDrawer');
-  const txt = document.getElementById('facilityText');
+  const drawer = byId('facilityDrawer');
+  const txt = byId('facilityText');
+  if (!drawer || !txt) return;
   txt.innerHTML = '';
 
   if (type === 'merch') {
@@ -1829,7 +693,7 @@ function getFallbackAvatarSVG(nick) {
 
 async function renderViperrPassPNG({ nick, subtitleTop, itemTitle, itemSub, priceText, accentColor, code, transferTag, filenamePrefix }) {
   try {
-    await document.fonts.ready;
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
   } catch {}
 
   const canvas = document.createElement('canvas');
@@ -1952,11 +816,11 @@ async function renderViperrPassPNG({ nick, subtitleTop, itemTitle, itemSub, pric
 /* ======================================================================
    МОДАЛКА БИЛЕТОВ
    ====================================================================== */
-const ticketModal = document.getElementById('ticketModal');
-const mcNickInput = document.getElementById('mcNickInput');
-const mcAvatarImg = document.getElementById('mcAvatarImg');
-const copyPassCodeBtn = document.getElementById('copyPassCodeBtn');
-const buyAnotherTicketBtn = document.getElementById('buyAnotherTicketBtn');
+const ticketModal = byId('ticketModal');
+const mcNickInput = byId('mcNickInput');
+const mcAvatarImg = byId('mcAvatarImg');
+const copyPassCodeBtn = byId('copyPassCodeBtn');
+const buyAnotherTicketBtn = byId('buyAnotherTicketBtn');
 
 let currentZoneKey = 'MAIN_HALL';
 let currentOrderId = null;
@@ -1968,11 +832,14 @@ let autoCheckTimer = null;
 let orderResyncTimer = null;
 
 function resetPassCodeUI() {
-  document.getElementById('passCodeLabel').textContent = 'КОД ПРОХОДА (ПОСЛЕ ОПЛАТЫ АР)';
-  document.getElementById('passCodeValue').textContent = 'ОЖИДАНИЕ ОПЛАТЫ...';
-  document.getElementById('passCodeValue').style.color = 'var(--diamond)';
-  copyPassCodeBtn.disabled = true;
-  buyAnotherTicketBtn.style.display = 'none';
+  setText('passCodeLabel', 'КОД ПРОХОДА (ПОСЛЕ ОПЛАТЫ АР)');
+  const pv = byId('passCodeValue');
+  if (pv) {
+    pv.textContent = 'ОЖИДАНИЕ ОПЛАТЫ...';
+    pv.style.color = 'var(--diamond)';
+  }
+  if (copyPassCodeBtn) copyPassCodeBtn.disabled = true;
+  if (buyAnotherTicketBtn) buyAnotherTicketBtn.style.display = 'none';
 }
 
 function clearOrderState() {
@@ -1980,33 +847,38 @@ function clearOrderState() {
   currentOrderSig = null;
   currentOrderCreatedAt = null;
   currentTransferTag = 'VPR-....';
-  document.getElementById('modalTransferTag').textContent = currentTransferTag;
+  setText('modalTransferTag', currentTransferTag);
 }
 
 let avTimer;
 function syncModalUI() {
-  const z = ZONES[currentZoneKey];
-  const nick = mcNickInput.value.trim() || 'Игрок';
+  const z = ZONES[currentZoneKey] || ZONES.MAIN_HALL;
+  const nick = (mcNickInput ? mcNickInput.value.trim() : '') || 'Игрок';
   const safeNick = nick.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) || 'Steve';
 
-  document.getElementById('modalHeading').textContent = `${z.title} · ${z.priceText}`;
-  document.getElementById('modalBankAmount').textContent = z.priceText;
-  document.getElementById('modalTransferTag').textContent = currentTransferTag;
-  document.getElementById('cardPriceTag').textContent = z.priceText;
-  document.getElementById('ticketNickDisplay').textContent = nick;
-  document.getElementById('ticketZoneDisplay').textContent = `${z.title} (${z.floor})`;
-  document.getElementById('ticketZoneDisplay').style.color = z.color;
+  setText('modalHeading', `${z.title} · ${z.priceText}`);
+  setText('modalBankAmount', z.priceText);
+  setText('modalTransferTag', currentTransferTag);
+  setText('cardPriceTag', z.priceText);
+  setText('ticketNickDisplay', nick);
+  const zd = byId('ticketZoneDisplay');
+  if (zd) {
+    zd.textContent = `${z.title} (${z.floor})`;
+    zd.style.color = z.color;
+  }
 
   document.querySelectorAll('#ticketModal .tier-mini-btn').forEach(b => {
     const key = b.dataset.zoneKey;
     b.classList.toggle('active', key === currentZoneKey || (key === 'SIDE_LEFT' && currentZoneKey === 'SIDE_RIGHT'));
   });
 
-  clearTimeout(avTimer);
-  avTimer = setTimeout(() => {
-    mcAvatarImg.onerror = () => { mcAvatarImg.src = getFallbackAvatarSVG(safeNick); };
-    mcAvatarImg.src = `https://mc-heads.net/avatar/${encodeURIComponent(safeNick)}/128`;
-  }, 240);
+  if (mcAvatarImg) {
+    clearTimeout(avTimer);
+    avTimer = setTimeout(() => {
+      mcAvatarImg.onerror = () => { mcAvatarImg.src = getFallbackAvatarSVG(safeNick); };
+      mcAvatarImg.src = `https://mc-heads.net/avatar/${encodeURIComponent(safeNick)}/128`;
+    }, 240);
+  }
 }
 
 async function syncOrderWithBackend() {
@@ -2017,7 +889,7 @@ async function syncOrderWithBackend() {
       body: JSON.stringify({
         orderId: currentOrderId,
         zone: currentZoneKey,
-        nick: mcNickInput.value.trim()
+        nick: mcNickInput ? mcNickInput.value.trim() : ''
       })
     });
     if (res.ok) {
@@ -2026,17 +898,17 @@ async function syncOrderWithBackend() {
       currentOrderSig = data.orderSig || null;
       currentOrderCreatedAt = data.createdAt || null;
       currentTransferTag = data.tag;
-      document.getElementById('modalTransferTag').textContent = currentTransferTag;
+      setText('modalTransferTag', currentTransferTag);
     }
   } catch {}
 }
 
 async function verifyPayment(silent = false) {
-  const nick = mcNickInput.value.trim();
-  const z = ZONES[currentZoneKey];
-  const note = document.getElementById('verifyStatusNote');
+  const nick = mcNickInput ? mcNickInput.value.trim() : '';
+  const z = ZONES[currentZoneKey] || ZONES.MAIN_HALL;
+  const note = byId('verifyStatusNote');
   if (!nick || nick.length < 2) {
-    if (!silent) { showToast('СНАЧАЛА ВВЕДИ СВОЙ НИК НА DELTAMINE!'); mcNickInput.focus(); }
+    if (!silent) { showToast('СНАЧАЛА ВВЕДИ СВОЙ НИК НА DELTAMINE!'); if (mcNickInput) mcNickInput.focus(); }
     return;
   }
   if (generatedCode) return;
@@ -2044,7 +916,7 @@ async function verifyPayment(silent = false) {
   if (!currentOrderId || !currentOrderSig) {
     await syncOrderWithBackend();
   }
-  if (!silent) note.textContent = `Проверяем поступление ${z.priceText} от игрока ${nick} в банке Дельты...`;
+  if (!silent && note) note.textContent = `Проверяем поступление ${z.priceText} от игрока ${nick} в банке Дельты...`;
 
   try {
     const res = await fetch(`${EVENT_CONFIG.verifyApiUrl}/verify-ticket`, {
@@ -2063,62 +935,66 @@ async function verifyPayment(silent = false) {
     if (data.paid && data.code) {
       generatedCode = data.code;
       stopAutoCheck();
-      localStorage.setItem(`viperr_ticket_${z.key}_${nick.toLowerCase()}`, data.code);
-      document.getElementById('passCodeLabel').textContent = 'ОПЛАТА ПОДТВЕРЖДЕНА! ТВОЙ КОД ПРОХОДА:';
-      document.getElementById('passCodeValue').textContent = generatedCode;
-      document.getElementById('passCodeValue').style.color = '#22c55e';
-      copyPassCodeBtn.disabled = false;
-      buyAnotherTicketBtn.style.display = 'inline-flex';
-      note.innerHTML = `<span style="color:#22c55e">Успешно! Поступило ${escapeHtml(data.paidAmount || z.priceNum)} АР. Скачай билет (.PNG) или оформи ещё один.</span>`;
+      storageSet(`viperr_ticket_${z.key}_${nick.toLowerCase()}`, data.code);
+      setText('passCodeLabel', 'ОПЛАТА ПОДТВЕРЖДЕНА! ТВОЙ КОД ПРОХОДА:');
+      const pv = byId('passCodeValue');
+      if (pv) { pv.textContent = generatedCode; pv.style.color = '#22c55e'; }
+      if (copyPassCodeBtn) copyPassCodeBtn.disabled = false;
+      if (buyAnotherTicketBtn) buyAnotherTicketBtn.style.display = 'inline-flex';
+      if (note) note.innerHTML = `<span style="color:#22c55e">Успешно! Поступило ${escapeHtml(data.paidAmount || z.priceNum)} АР. Скачай билет (.PNG) или оформи ещё один.</span>`;
       showToast('ОПЛАТА ПОДТВЕРЖДЕНА! КОД ВЫДАН');
       loadAttendeesTicker();
     } else if (data.insufficient) {
-      note.innerHTML = `<span style="color:var(--accent)">Найден перевод на ${escapeHtml(data.received)} АР, но нужно минимум ${escapeHtml(data.required)} АР!</span>`;
+      if (note) note.innerHTML = `<span style="color:var(--accent)">Найден перевод на ${escapeHtml(data.received)} АР, но нужно минимум ${escapeHtml(data.required)} АР!</span>`;
       if (!silent) showToast(`МАЛО АР: ${data.received} ИЗ ${data.required}`);
     } else if (data.error && !silent) {
-      note.innerHTML = `<span style="color:var(--accent)">${escapeHtml(data.error)}</span>`;
+      if (note) note.innerHTML = `<span style="color:var(--accent)">${escapeHtml(data.error)}</span>`;
     } else if (!silent) {
-      note.innerHTML = `<span style="color:var(--accent)">Перевод ${escapeHtml(z.priceText)} от ${escapeHtml(nick)} пока не найден.</span> Сайт проверяет банк каждые 5 сек.`;
+      if (note) note.innerHTML = `<span style="color:var(--accent)">Перевод ${escapeHtml(z.priceText)} от ${escapeHtml(nick)} пока не найден.</span> Сайт проверяет банк каждые 5 сек.`;
     }
   } catch {
-    if (!silent) note.innerHTML = `<span style="color:var(--accent)">Ошибка связи с сервером проверки.</span>`;
+    if (!silent && note) note.innerHTML = `<span style="color:var(--accent)">Ошибка связи с сервером проверки.</span>`;
   }
 }
 
 function startAutoCheck() {
   stopAutoCheck();
   autoCheckTimer = setInterval(() => {
-    if (ticketModal.classList.contains('open') && !generatedCode && mcNickInput.value.trim().length >= 2) verifyPayment(true);
+    if (ticketModal && ticketModal.classList.contains('open') && !generatedCode && mcNickInput && mcNickInput.value.trim().length >= 2) {
+      verifyPayment(true);
+    }
   }, 5000);
 }
 function stopAutoCheck() { if (autoCheckTimer) { clearInterval(autoCheckTimer); autoCheckTimer = null; } }
 
 function showPreviousTicketHint() {
-  const nick = mcNickInput.value.trim().toLowerCase();
-  const note = document.getElementById('verifyStatusNote');
+  const nick = mcNickInput ? mcNickInput.value.trim().toLowerCase() : '';
+  const note = byId('verifyStatusNote');
+  if (!note) return;
   if (!nick) {
     note.textContent = `Переведи АРы с указанного ника на счёт ${EVENT_CONFIG.bankRecipient} (код ${EVENT_CONFIG.bankTransferCode}) одним точным переводом — оплата подтвердится автоматически.`;
     return;
   }
-  const saved = localStorage.getItem(`viperr_ticket_${currentZoneKey}_${nick}`);
+  const saved = storageGet(`viperr_ticket_${currentZoneKey}_${nick}`, '');
   note.innerHTML = saved
     ? `Оформляется новый билет. <span style="color:var(--gold)">(Ваш прошлый код: ${escapeHtml(saved)})</span>`
     : `Переведи АРы с указанного ника на счёт ${escapeHtml(EVENT_CONFIG.bankRecipient)} (код ${escapeHtml(EVENT_CONFIG.bankTransferCode)}) одним точным переводом — оплата подтвердится автоматически.`;
 }
 
 async function openTicketModal(zoneKey) {
-  currentZoneKey = zoneKey || 'MAIN_HALL';
+  currentZoneKey = ZONES[zoneKey] ? zoneKey : 'MAIN_HALL';
   generatedCode = null;
   clearOrderState();
   resetPassCodeUI();
   syncModalUI();
   showPreviousTicketHint();
-  ticketModal.classList.add('open');
+  if (ticketModal) ticketModal.classList.add('open');
   await syncOrderWithBackend();
   startAutoCheck();
 }
 
 async function selectZoneInModal(zoneKey) {
+  if (!ZONES[zoneKey]) return;
   const wasPaid = Boolean(generatedCode);
   currentZoneKey = zoneKey;
   generatedCode = null;
@@ -2138,37 +1014,40 @@ async function startAnotherTicketOrder() {
   showPreviousTicketHint();
   await syncOrderWithBackend();
   startAutoCheck();
-  mcNickInput.focus();
+  if (mcNickInput) mcNickInput.focus();
   showToast('НОВЫЙ ЗАКАЗ СОЗДАН');
 }
 
-mcNickInput.addEventListener('input', () => {
-  const wasPaid = Boolean(generatedCode);
-  generatedCode = null;
-  if (wasPaid) {
-    clearOrderState();
-    clearTimeout(orderResyncTimer);
-    orderResyncTimer = setTimeout(() => { syncOrderWithBackend(); }, 280);
-  }
-  resetPassCodeUI();
-  syncModalUI();
-  showPreviousTicketHint();
-  startAutoCheck();
-});
+if (mcNickInput) {
+  mcNickInput.addEventListener('input', () => {
+    const wasPaid = Boolean(generatedCode);
+    generatedCode = null;
+    if (wasPaid) {
+      clearOrderState();
+      clearTimeout(orderResyncTimer);
+      orderResyncTimer = setTimeout(() => { syncOrderWithBackend(); }, 280);
+    }
+    resetPassCodeUI();
+    syncModalUI();
+    showPreviousTicketHint();
+    startAutoCheck();
+  });
+}
 
-function closeTicketModal() { ticketModal.classList.remove('open'); stopAutoCheck(); }
-document.getElementById('closeModalBtn').addEventListener('click', closeTicketModal);
-ticketModal.addEventListener('click', (e) => { if (e.target === ticketModal) closeTicketModal(); });
-document.getElementById('verifyPaymentBtn').addEventListener('click', () => verifyPayment(false));
-buyAnotherTicketBtn.addEventListener('click', startAnotherTicketOrder);
+function closeTicketModal() {
+  if (ticketModal) ticketModal.classList.remove('open');
+  stopAutoCheck();
+}
+onEl('closeModalBtn', 'click', closeTicketModal);
+if (ticketModal) {
+  ticketModal.addEventListener('click', (e) => { if (e.target === ticketModal) closeTicketModal(); });
+}
+onEl('verifyPaymentBtn', 'click', () => verifyPayment(false));
+onEl('buyAnotherTicketBtn', 'click', startAnotherTicketOrder);
 
-document.getElementById('copyModalBankBtn').addEventListener('click', () => {
-  copyRawText(EVENT_CONFIG.bankRecipient, `Счёт ${EVENT_CONFIG.bankRecipient} скопирован!`);
-});
-document.getElementById('copyModalCodeBtn').addEventListener('click', () => {
-  copyRawText(EVENT_CONFIG.bankTransferCode, `Код перевода ${EVENT_CONFIG.bankTransferCode} скопирован!`);
-});
-document.getElementById('copyTagBtn').addEventListener('click', () => {
+onEl('copyModalBankBtn', 'click', () => copyRawText(EVENT_CONFIG.bankRecipient, `Счёт ${EVENT_CONFIG.bankRecipient} скопирован!`));
+onEl('copyModalCodeBtn', 'click', () => copyRawText(EVENT_CONFIG.bankTransferCode, `Код перевода ${EVENT_CONFIG.bankTransferCode} скопирован!`));
+onEl('copyTagBtn', 'click', () => {
   if (!currentTransferTag || currentTransferTag.includes('....')) {
     showToast('Тег ещё загружается...');
     return;
@@ -2176,7 +1055,7 @@ document.getElementById('copyTagBtn').addEventListener('click', () => {
   copyRawText(currentTransferTag, `Тег ${currentTransferTag} скопирован!`);
 });
 
-copyPassCodeBtn.addEventListener('click', () => {
+onEl('copyPassCodeBtn', 'click', () => {
   if (!generatedCode) {
     showToast('Сначала оплатите билет!');
     return;
@@ -2184,9 +1063,9 @@ copyPassCodeBtn.addEventListener('click', () => {
   copyRawText(generatedCode, `Код ${generatedCode} скопирован!`);
 });
 
-document.getElementById('downloadTicketBtn').addEventListener('click', async () => {
-  const nick = mcNickInput.value.trim() || 'ViperrGuest';
-  const z = ZONES[currentZoneKey];
+onEl('downloadTicketBtn', 'click', async () => {
+  const nick = (mcNickInput ? mcNickInput.value.trim() : '') || 'ViperrGuest';
+  const z = ZONES[currentZoneKey] || ZONES.MAIN_HALL;
   await renderViperrPassPNG({
     nick,
     subtitleTop: 'VIPERR // DELTA CONCERT',
@@ -2204,12 +1083,12 @@ document.getElementById('downloadTicketBtn').addEventListener('click', async () 
 /* ======================================================================
    МОДАЛКА ПРЕДЗАКАЗА МЕРЧА
    ====================================================================== */
-const merchModal = document.getElementById('merchModal');
-const merchNickInput = document.getElementById('merchNickInput');
-const merchNoteInput = document.getElementById('merchNoteInput');
-const merchAvatarImg = document.getElementById('merchAvatarImg');
-const copyMerchPassCodeBtn = document.getElementById('copyMerchPassCodeBtn');
-const buyAnotherMerchBtn = document.getElementById('buyAnotherMerchBtn');
+const merchModal = byId('merchModal');
+const merchNickInput = byId('merchNickInput');
+const merchNoteInput = byId('merchNoteInput');
+const merchAvatarImg = byId('merchAvatarImg');
+const copyMerchPassCodeBtn = byId('copyMerchPassCodeBtn');
+const buyAnotherMerchBtn = byId('buyAnotherMerchBtn');
 
 let currentMerchKey = 'MERCH_HEAD_KAI';
 let merchOrderId = null;
@@ -2222,11 +1101,14 @@ let merchResyncTimer = null;
 let merchAvTimer = null;
 
 function resetMerchCodeUI() {
-  document.getElementById('merchPassCodeLabel').textContent = 'КОД ВЫДАЧИ МЕРЧА (ПОСЛЕ ОПЛАТЫ АР)';
-  document.getElementById('merchPassCodeValue').textContent = 'ОЖИДАНИЕ ОПЛАТЫ...';
-  document.getElementById('merchPassCodeValue').style.color = 'var(--diamond)';
-  copyMerchPassCodeBtn.disabled = true;
-  buyAnotherMerchBtn.style.display = 'none';
+  setText('merchPassCodeLabel', 'КОД ВЫДАЧИ МЕРЧА (ПОСЛЕ ОПЛАТЫ АР)');
+  const mpv = byId('merchPassCodeValue');
+  if (mpv) {
+    mpv.textContent = 'ОЖИДАНИЕ ОПЛАТЫ...';
+    mpv.style.color = 'var(--diamond)';
+  }
+  if (copyMerchPassCodeBtn) copyMerchPassCodeBtn.disabled = true;
+  if (buyAnotherMerchBtn) buyAnotherMerchBtn.style.display = 'none';
 }
 
 function clearMerchOrderState() {
@@ -2234,33 +1116,35 @@ function clearMerchOrderState() {
   merchOrderSig = null;
   merchOrderCreatedAt = null;
   merchTransferTag = 'VPR-....';
-  document.getElementById('merchTransferTag').textContent = merchTransferTag;
+  setText('merchTransferTag', merchTransferTag);
 }
 
 function syncMerchModalUI() {
-  const m = MERCH_CATALOG[currentMerchKey];
-  const nick = merchNickInput.value.trim() || 'Игрок';
-  const note = merchNoteInput.value.trim();
+  const m = MERCH_CATALOG[currentMerchKey] || MERCH_CATALOG.MERCH_HEAD_KAI;
+  const nick = (merchNickInput ? merchNickInput.value.trim() : '') || 'Игрок';
+  const note = merchNoteInput ? merchNoteInput.value.trim() : '';
   const safeNick = nick.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) || 'Steve';
 
-  document.getElementById('merchModalHeading').textContent = `${m.title} · ${m.priceText}`;
-  document.getElementById('merchBankAmount').textContent = m.priceText;
-  document.getElementById('merchTransferTag').textContent = merchTransferTag;
-  document.getElementById('merchCardPriceTag').textContent = m.priceText;
-  document.getElementById('merchNickDisplay').textContent = nick;
-  document.getElementById('merchItemDisplay').textContent = m.title;
-  document.getElementById('merchItemDisplay').style.color = m.color;
-  document.getElementById('merchNoteDisplay').textContent = note ? `Пожелание: ${note}` : m.desc;
+  setText('merchModalHeading', `${m.title} · ${m.priceText}`);
+  setText('merchBankAmount', m.priceText);
+  setText('merchTransferTag', merchTransferTag);
+  setText('merchCardPriceTag', m.priceText);
+  setText('merchNickDisplay', nick);
+  const mid = byId('merchItemDisplay');
+  if (mid) { mid.textContent = m.title; mid.style.color = m.color; }
+  setText('merchNoteDisplay', note ? `Пожелание: ${note}` : m.desc);
 
   document.querySelectorAll('#merchModal .merch-mini-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.merchKey === currentMerchKey);
   });
 
-  clearTimeout(merchAvTimer);
-  merchAvTimer = setTimeout(() => {
-    merchAvatarImg.onerror = () => { merchAvatarImg.src = getFallbackAvatarSVG(safeNick); };
-    merchAvatarImg.src = `https://mc-heads.net/avatar/${encodeURIComponent(safeNick)}/128`;
-  }, 240);
+  if (merchAvatarImg) {
+    clearTimeout(merchAvTimer);
+    merchAvTimer = setTimeout(() => {
+      merchAvatarImg.onerror = () => { merchAvatarImg.src = getFallbackAvatarSVG(safeNick); };
+      merchAvatarImg.src = `https://mc-heads.net/avatar/${encodeURIComponent(safeNick)}/128`;
+    }, 240);
+  }
 }
 
 async function syncMerchOrderWithBackend() {
@@ -2271,8 +1155,8 @@ async function syncMerchOrderWithBackend() {
       body: JSON.stringify({
         orderId: merchOrderId,
         zone: currentMerchKey,
-        nick: merchNickInput.value.trim(),
-        note: merchNoteInput.value.trim()
+        nick: merchNickInput ? merchNickInput.value.trim() : '',
+        note: merchNoteInput ? merchNoteInput.value.trim() : ''
       })
     });
     if (res.ok) {
@@ -2281,19 +1165,19 @@ async function syncMerchOrderWithBackend() {
       merchOrderSig = data.orderSig || null;
       merchOrderCreatedAt = data.createdAt || null;
       merchTransferTag = data.tag;
-      document.getElementById('merchTransferTag').textContent = merchTransferTag;
+      setText('merchTransferTag', merchTransferTag);
     }
   } catch {}
 }
 
 async function verifyMerchPayment(silent = false) {
-  const nick = merchNickInput.value.trim();
-  const noteText = merchNoteInput.value.trim();
-  const m = MERCH_CATALOG[currentMerchKey];
-  const statusEl = document.getElementById('merchVerifyStatusNote');
+  const nick = merchNickInput ? merchNickInput.value.trim() : '';
+  const noteText = merchNoteInput ? merchNoteInput.value.trim() : '';
+  const m = MERCH_CATALOG[currentMerchKey] || MERCH_CATALOG.MERCH_HEAD_KAI;
+  const statusEl = byId('merchVerifyStatusNote');
 
   if (!nick || nick.length < 2) {
-    if (!silent) { showToast('СНАЧАЛА ВВЕДИ СВОЙ НИК НА DELTAMINE!'); merchNickInput.focus(); }
+    if (!silent) { showToast('СНАЧАЛА ВВЕДИ СВОЙ НИК НА DELTAMINE!'); if (merchNickInput) merchNickInput.focus(); }
     return;
   }
   if (merchGeneratedCode) return;
@@ -2301,7 +1185,7 @@ async function verifyMerchPayment(silent = false) {
   if (!merchOrderId || !merchOrderSig) {
     await syncMerchOrderWithBackend();
   }
-  if (!silent) statusEl.textContent = `Проверяем оплату ${m.priceText} за "${m.title}" от ${nick}...`;
+  if (!silent && statusEl) statusEl.textContent = `Проверяем оплату ${m.priceText} за "${m.title}" от ${nick}...`;
 
   try {
     const res = await fetch(`${EVENT_CONFIG.verifyApiUrl}/verify-ticket`, {
@@ -2321,31 +1205,31 @@ async function verifyMerchPayment(silent = false) {
     if (data.paid && data.code) {
       merchGeneratedCode = data.code;
       stopMerchAutoCheck();
-      localStorage.setItem(`viperr_merch_${m.key}_${nick.toLowerCase()}`, data.code);
-      document.getElementById('merchPassCodeLabel').textContent = 'ПРЕДЗАКАЗ ПОДТВЕРЖДЁН! КОД ВЫДАЧИ:';
-      document.getElementById('merchPassCodeValue').textContent = merchGeneratedCode;
-      document.getElementById('merchPassCodeValue').style.color = '#22c55e';
-      copyMerchPassCodeBtn.disabled = false;
-      buyAnotherMerchBtn.style.display = 'inline-flex';
-      statusEl.innerHTML = `<span style="color:#22c55e">Успешно! Поступило ${escapeHtml(data.paidAmount || m.priceNum)} АР. Предзаказ оформлен — сохрани код или чек (.PNG).</span>`;
+      storageSet(`viperr_merch_${m.key}_${nick.toLowerCase()}`, data.code);
+      setText('merchPassCodeLabel', 'ПРЕДЗАКАЗ ПОДТВЕРЖДЁН! КОД ВЫДАЧИ:');
+      const mpv = byId('merchPassCodeValue');
+      if (mpv) { mpv.textContent = merchGeneratedCode; mpv.style.color = '#22c55e'; }
+      if (copyMerchPassCodeBtn) copyMerchPassCodeBtn.disabled = false;
+      if (buyAnotherMerchBtn) buyAnotherMerchBtn.style.display = 'inline-flex';
+      if (statusEl) statusEl.innerHTML = `<span style="color:#22c55e">Успешно! Поступило ${escapeHtml(data.paidAmount || m.priceNum)} АР. Предзаказ оформлен — сохрани код или чек (.PNG).</span>`;
       showToast('ПРЕДЗАКАЗ МЕРЧА ПОДТВЕРЖДЁН!');
     } else if (data.insufficient) {
-      statusEl.innerHTML = `<span style="color:var(--accent)">Найден перевод на ${escapeHtml(data.received)} АР, но нужно минимум ${escapeHtml(data.required)} АР!</span>`;
+      if (statusEl) statusEl.innerHTML = `<span style="color:var(--accent)">Найден перевод на ${escapeHtml(data.received)} АР, но нужно минимум ${escapeHtml(data.required)} АР!</span>`;
       if (!silent) showToast(`МАЛО АР: ${data.received} ИЗ ${data.required}`);
     } else if (data.error && !silent) {
-      statusEl.innerHTML = `<span style="color:var(--accent)">${escapeHtml(data.error)}</span>`;
+      if (statusEl) statusEl.innerHTML = `<span style="color:var(--accent)">${escapeHtml(data.error)}</span>`;
     } else if (!silent) {
-      statusEl.innerHTML = `<span style="color:var(--accent)">Перевод ${escapeHtml(m.priceText)} от ${escapeHtml(nick)} пока не найден.</span> Сайт проверяет банк каждые 5 сек.`;
+      if (statusEl) statusEl.innerHTML = `<span style="color:var(--accent)">Перевод ${escapeHtml(m.priceText)} от ${escapeHtml(nick)} пока не найден.</span> Сайт проверяет банк каждые 5 сек.`;
     }
   } catch {
-    if (!silent) statusEl.innerHTML = `<span style="color:var(--accent)">Ошибка связи с сервером проверки.</span>`;
+    if (!silent && statusEl) statusEl.innerHTML = `<span style="color:var(--accent)">Ошибка связи с сервером проверки.</span>`;
   }
 }
 
 function startMerchAutoCheck() {
   stopMerchAutoCheck();
   merchAutoCheckTimer = setInterval(() => {
-    if (merchModal.classList.contains('open') && !merchGeneratedCode && merchNickInput.value.trim().length >= 2) {
+    if (merchModal && merchModal.classList.contains('open') && !merchGeneratedCode && merchNickInput && merchNickInput.value.trim().length >= 2) {
       verifyMerchPayment(true);
     }
   }, 5000);
@@ -2355,13 +1239,14 @@ function stopMerchAutoCheck() {
 }
 
 function showPreviousMerchHint() {
-  const nick = merchNickInput.value.trim().toLowerCase();
-  const statusEl = document.getElementById('merchVerifyStatusNote');
+  const nick = merchNickInput ? merchNickInput.value.trim().toLowerCase() : '';
+  const statusEl = byId('merchVerifyStatusNote');
+  if (!statusEl) return;
   if (!nick) {
     statusEl.textContent = `Переведи АРы с указанного ника на счёт ${EVENT_CONFIG.bankRecipient} (код ${EVENT_CONFIG.bankTransferCode}) — предзаказ подтвердится автоматически.`;
     return;
   }
-  const saved = localStorage.getItem(`viperr_merch_${currentMerchKey}_${nick}`);
+  const saved = storageGet(`viperr_merch_${currentMerchKey}_${nick}`, '');
   statusEl.innerHTML = saved
     ? `Оформляется новый предзаказ. <span style="color:var(--gold)">(Ваш прошлый код: ${escapeHtml(saved)})</span>`
     : `Переведи АРы с указанного ника на счёт ${escapeHtml(EVENT_CONFIG.bankRecipient)} (код ${escapeHtml(EVENT_CONFIG.bankTransferCode)}) — предзаказ подтвердится автоматически.`;
@@ -2372,12 +1257,12 @@ async function openMerchModal(merchKey) {
   merchGeneratedCode = null;
   clearMerchOrderState();
   resetMerchCodeUI();
-  if (!merchNickInput.value.trim() && mcNickInput.value.trim()) {
+  if (merchNickInput && !merchNickInput.value.trim() && mcNickInput && mcNickInput.value.trim()) {
     merchNickInput.value = mcNickInput.value.trim();
   }
   syncMerchModalUI();
   showPreviousMerchHint();
-  merchModal.classList.add('open');
+  if (merchModal) merchModal.classList.add('open');
   await syncMerchOrderWithBackend();
   startMerchAutoCheck();
 }
@@ -2403,41 +1288,43 @@ async function startAnotherMerchOrder() {
   showPreviousMerchHint();
   await syncMerchOrderWithBackend();
   startMerchAutoCheck();
-  merchNickInput.focus();
+  if (merchNickInput) merchNickInput.focus();
   showToast('НОВЫЙ ПРЕДЗАКАЗ СОЗДАН');
 }
 
-merchNickInput.addEventListener('input', () => {
-  const wasPaid = Boolean(merchGeneratedCode);
-  merchGeneratedCode = null;
-  if (wasPaid) {
-    clearMerchOrderState();
-    clearTimeout(merchResyncTimer);
-    merchResyncTimer = setTimeout(() => { syncMerchOrderWithBackend(); }, 280);
-  }
-  resetMerchCodeUI();
-  syncMerchModalUI();
-  showPreviousMerchHint();
-  startMerchAutoCheck();
-});
+if (merchNickInput) {
+  merchNickInput.addEventListener('input', () => {
+    const wasPaid = Boolean(merchGeneratedCode);
+    merchGeneratedCode = null;
+    if (wasPaid) {
+      clearMerchOrderState();
+      clearTimeout(merchResyncTimer);
+      merchResyncTimer = setTimeout(() => { syncMerchOrderWithBackend(); }, 280);
+    }
+    resetMerchCodeUI();
+    syncMerchModalUI();
+    showPreviousMerchHint();
+    startMerchAutoCheck();
+  });
+}
+if (merchNoteInput) {
+  merchNoteInput.addEventListener('input', () => { syncMerchModalUI(); });
+}
 
-merchNoteInput.addEventListener('input', () => {
-  syncMerchModalUI();
-});
+function closeMerchModal() {
+  if (merchModal) merchModal.classList.remove('open');
+  stopMerchAutoCheck();
+}
+onEl('closeMerchModalBtn', 'click', closeMerchModal);
+if (merchModal) {
+  merchModal.addEventListener('click', (e) => { if (e.target === merchModal) closeMerchModal(); });
+}
+onEl('verifyMerchPaymentBtn', 'click', () => verifyMerchPayment(false));
+onEl('buyAnotherMerchBtn', 'click', startAnotherMerchOrder);
 
-function closeMerchModal() { merchModal.classList.remove('open'); stopMerchAutoCheck(); }
-document.getElementById('closeMerchModalBtn').addEventListener('click', closeMerchModal);
-merchModal.addEventListener('click', (e) => { if (e.target === merchModal) closeMerchModal(); });
-document.getElementById('verifyMerchPaymentBtn').addEventListener('click', () => verifyMerchPayment(false));
-buyAnotherMerchBtn.addEventListener('click', startAnotherMerchOrder);
-
-document.getElementById('copyMerchBankBtn').addEventListener('click', () => {
-  copyRawText(EVENT_CONFIG.bankRecipient, `Счёт ${EVENT_CONFIG.bankRecipient} скопирован!`);
-});
-document.getElementById('copyMerchCodeBtn').addEventListener('click', () => {
-  copyRawText(EVENT_CONFIG.bankTransferCode, `Код перевода ${EVENT_CONFIG.bankTransferCode} скопирован!`);
-});
-document.getElementById('copyMerchTagBtn').addEventListener('click', () => {
+onEl('copyMerchBankBtn', 'click', () => copyRawText(EVENT_CONFIG.bankRecipient, `Счёт ${EVENT_CONFIG.bankRecipient} скопирован!`));
+onEl('copyMerchCodeBtn', 'click', () => copyRawText(EVENT_CONFIG.bankTransferCode, `Код перевода ${EVENT_CONFIG.bankTransferCode} скопирован!`));
+onEl('copyMerchTagBtn', 'click', () => {
   if (!merchTransferTag || merchTransferTag.includes('....')) {
     showToast('Тег ещё загружается...');
     return;
@@ -2445,7 +1332,7 @@ document.getElementById('copyMerchTagBtn').addEventListener('click', () => {
   copyRawText(merchTransferTag, `Тег ${merchTransferTag} скопирован!`);
 });
 
-copyMerchPassCodeBtn.addEventListener('click', () => {
+onEl('copyMerchPassCodeBtn', 'click', () => {
   if (!merchGeneratedCode) {
     showToast('Сначала оплатите предзаказ!');
     return;
@@ -2453,10 +1340,10 @@ copyMerchPassCodeBtn.addEventListener('click', () => {
   copyRawText(merchGeneratedCode, `Код ${merchGeneratedCode} скопирован!`);
 });
 
-document.getElementById('downloadMerchBtn').addEventListener('click', async () => {
-  const nick = merchNickInput.value.trim() || 'ViperrGuest';
-  const note = merchNoteInput.value.trim();
-  const m = MERCH_CATALOG[currentMerchKey];
+onEl('downloadMerchBtn', 'click', async () => {
+  const nick = (merchNickInput ? merchNickInput.value.trim() : '') || 'ViperrGuest';
+  const note = merchNoteInput ? merchNoteInput.value.trim() : '';
+  const m = MERCH_CATALOG[currentMerchKey] || MERCH_CATALOG.MERCH_HEAD_KAI;
   await renderViperrPassPNG({
     nick,
     subtitleTop: 'VIPERR // MERCH PRE-ORDER',
@@ -2475,9 +1362,18 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeTicketModal();
     closeMerchModal();
-    settingsModal.classList.remove('open');
+    if (settingsModal) settingsModal.classList.remove('open');
   }
 });
+
+// Явная привязка глобальных функций для inline onclick-обработчиков в HTML
+window.openTicketModal = openTicketModal;
+window.selectZoneInModal = selectZoneInModal;
+window.openMerchModal = openMerchModal;
+window.selectMerchInModal = selectMerchInModal;
+window.openPovPreview = openPovPreview;
+window.toggleFacility = toggleFacility;
+window.copyTextValue = copyTextValue;
 
 /* ======================================================================
    КОНСОЛЬ: КОМАНДЫ + ГЕНЕРАТОР VIPERR-НИКА (/nick) + НЕЙРОНКА ДАБЛ Р (/ask ИЛИ ТЕКСТ)
@@ -2495,14 +1391,15 @@ const COMMANDS = [
   { cmd: "/clear", desc: "Очистить окно консоли", hint: "CLS" }
 ];
 
-const termOutput = document.getElementById('terminalOutput');
-const termInput = document.getElementById('terminalInput');
-const slashMenu = document.getElementById('slashAutocomplete');
-const slashListContainer = document.getElementById('slashListContainer');
-const slashTriggerBtn = document.getElementById('slashTriggerBtn');
+const termOutput = byId('terminalOutput');
+const termInput = byId('terminalInput');
+const slashMenu = byId('slashAutocomplete');
+const slashListContainer = byId('slashListContainer');
+const slashTriggerBtn = byId('slashTriggerBtn');
 let filteredCmds = [...COMMANDS], selectedSlashIdx = 0;
 
 function printTerm(text, cls = '') {
+  if (!termOutput) return;
   const div = document.createElement('div');
   div.className = 'term-line ' + cls;
   div.textContent = text;
@@ -2553,14 +1450,12 @@ function askDoubleROracle(question) {
   }
 
   printTerm('[RR.AI] thinking...', 'sys');
-  setTimeout(() => {
-    printTerm(`[DOUBLE R] ${reply}`, 'err');
-  }, 260);
+  setTimeout(() => { printTerm(`[DOUBLE R] ${reply}`, 'err'); }, 260);
 }
 
 function executeSlashCommand(rawInput) {
-  slashMenu.classList.remove('open');
-  termInput.value = '';
+  if (slashMenu) slashMenu.classList.remove('open');
+  if (termInput) termInput.value = '';
   const trimmed = rawInput.trim();
   if (!trimmed) return;
 
@@ -2587,24 +1482,30 @@ function executeSlashCommand(rawInput) {
     case '/merch': openMerchModal('MERCH_HEAD_KAI'); printTerm('Открыт предзаказ мерча (8–10 АР)', 'ar'); break;
     case '/nick':
       if (!arg) {
-        termInput.value = '/nick '; termInput.focus();
+        if (termInput) { termInput.value = '/nick '; termInput.focus(); }
         printTerm('Допиши свой ник после /nick (например: /nick Steve) и нажми Enter.', 'ar');
       } else runViperrNickGen(arg);
       break;
     case '/ask':
       if (!arg) {
-        termInput.value = '/ask '; termInput.focus();
+        if (termInput) { termInput.value = '/ask '; termInput.focus(); }
         printTerm('Допиши вопрос после /ask (либо просто напиши вопрос без слеша).', 'ar');
       } else askDoubleROracle(arg);
       break;
-    case '/arena': document.getElementById('arena').scrollIntoView({ behavior: 'smooth' }); printTerm('Переход к схеме зала...'); break;
+    case '/arena': {
+      const arenaEl = byId('arena');
+      if (arenaEl) arenaEl.scrollIntoView({ behavior: 'smooth' });
+      printTerm('Переход к схеме зала...');
+      break;
+    }
     case '/glitch': triggerGlitchOverload(false); printTerm('GLITCH EXECUTED.', 'err'); break;
-    case '/clear': termOutput.innerHTML = ''; break;
+    case '/clear': if (termOutput) termOutput.innerHTML = ''; break;
     default: printTerm('Неизвестная команда. Нажми "/" для списка или задай вопрос без "/".', 'err');
   }
 }
 
 function renderSlashMenu(query = '/') {
+  if (!slashListContainer || !slashMenu) return;
   const q = query.trim().toLowerCase();
   filteredCmds = COMMANDS.filter(c => c.cmd.startsWith(q) || c.desc.toLowerCase().includes(q.replace('/', '')));
   if (filteredCmds.length === 0) filteredCmds = COMMANDS;
@@ -2636,38 +1537,1164 @@ function renderSlashMenu(query = '/') {
   slashMenu.classList.add('open');
 }
 
-termInput.addEventListener('input', () => {
-  const val = termInput.value;
-  selectedSlashIdx = 0;
-  if (val.startsWith('/')) renderSlashMenu(val);
-  else slashMenu.classList.remove('open');
-});
+if (termInput) {
+  termInput.addEventListener('input', () => {
+    const val = termInput.value;
+    selectedSlashIdx = 0;
+    if (val.startsWith('/')) renderSlashMenu(val);
+    else if (slashMenu) slashMenu.classList.remove('open');
+  });
 
-termInput.addEventListener('keydown', (e) => {
-  if (slashMenu.classList.contains('open')) {
-    if (e.key === 'ArrowDown') { e.preventDefault(); selectedSlashIdx = (selectedSlashIdx + 1) % filteredCmds.length; renderSlashMenu(termInput.value || '/'); return; }
-    if (e.key === 'ArrowUp') { e.preventDefault(); selectedSlashIdx = (selectedSlashIdx - 1 + filteredCmds.length) % filteredCmds.length; renderSlashMenu(termInput.value || '/'); return; }
-  }
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    if (slashMenu.classList.contains('open') && filteredCmds[selectedSlashIdx] && termInput.value.trim().indexOf(' ') === -1) {
-      executeSlashCommand(filteredCmds[selectedSlashIdx].cmd);
-    } else {
-      executeSlashCommand(termInput.value);
+  termInput.addEventListener('keydown', (e) => {
+    if (slashMenu && slashMenu.classList.contains('open')) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); selectedSlashIdx = (selectedSlashIdx + 1) % filteredCmds.length; renderSlashMenu(termInput.value || '/'); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); selectedSlashIdx = (selectedSlashIdx - 1 + filteredCmds.length) % filteredCmds.length; renderSlashMenu(termInput.value || '/'); return; }
     }
-  } else if (e.key === 'Escape') slashMenu.classList.remove('open');
-});
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (slashMenu && slashMenu.classList.contains('open') && filteredCmds[selectedSlashIdx] && termInput.value.trim().indexOf(' ') === -1) {
+        executeSlashCommand(filteredCmds[selectedSlashIdx].cmd);
+      } else {
+        executeSlashCommand(termInput.value);
+      }
+    } else if (e.key === 'Escape' && slashMenu) {
+      slashMenu.classList.remove('open');
+    }
+  });
+}
 
-slashTriggerBtn.addEventListener('click', () => {
-  if (slashMenu.classList.contains('open')) slashMenu.classList.remove('open');
-  else { termInput.value = '/'; termInput.focus(); renderSlashMenu('/'); }
+if (slashTriggerBtn) {
+  slashTriggerBtn.addEventListener('click', () => {
+    if (slashMenu && slashMenu.classList.contains('open')) slashMenu.classList.remove('open');
+    else if (termInput) { termInput.value = '/'; termInput.focus(); renderSlashMenu('/'); }
+  });
+}
+document.addEventListener('click', (e) => {
+  if (slashMenu && !e.target.closest('.slash-menu-wrapper')) slashMenu.classList.remove('open');
 });
-document.addEventListener('click', (e) => { if (!e.target.closest('.slash-menu-wrapper')) slashMenu.classList.remove('open'); });
 window.addEventListener('resize', () => { if (document.body.classList.contains('theme-newyear')) initSnowflakes(); });
 
 syncModalUI();
 syncMerchModalUI();
-```
 
-Все файлы обновлены (`index.html`, `style.css`, `app.js` + готовые `server.js` и `package.json`). Проверяй на сайте — если нужно подправить позу змей, масштаб или ещё что-то, сразу пиши!
-github.com
+/* ======================================================================
+   ПРОРАБОТАННЫЕ 3D-ЗМЕИ (THREE.JS r149): ПОЛНОСТЬЮ ИЗОЛИРОВАННЫЙ БЛОК
+   ====================================================================== */
+(function initViper3DSystem() {
+  try {
+    if (typeof THREE === 'undefined') return;
+
+    const testCanvas = document.createElement('canvas');
+    const gl = testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl');
+    if (!gl) return;
+
+    function buildStudioEnvCanvas() {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+
+      const base = ctx.createLinearGradient(0, 0, 0, 512);
+      base.addColorStop(0.0, '#101018');
+      base.addColorStop(0.42, '#020204');
+      base.addColorStop(0.50, '#07070b');
+      base.addColorStop(1.0, '#010102');
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      const addSoftbox = (x, y, w, h, alpha = 1) => {
+        const g = ctx.createLinearGradient(x, y, x, y + h);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.18, `rgba(255,255,255,${alpha})`);
+        g.addColorStop(0.82, `rgba(244,244,252,${alpha})`);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, w, h);
+      };
+
+      addSoftbox(40, 22, 390, 82, 0.98);
+      addSoftbox(540, 18, 430, 74, 0.96);
+      addSoftbox(0, 212, 1024, 28, 0.92);
+      addSoftbox(60, 290, 320, 22, 0.65);
+      addSoftbox(630, 296, 340, 24, 0.72);
+      addSoftbox(180, 420, 660, 36, 0.42);
+
+      [130, 470, 780].forEach((vx) => {
+        const vg = ctx.createLinearGradient(vx, 0, vx + 76, 0);
+        vg.addColorStop(0, 'rgba(255,255,255,0)');
+        vg.addColorStop(0.5, 'rgba(255,255,255,0.88)');
+        vg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(vx, 65, 76, 355);
+      });
+
+      return c;
+    }
+
+    function buildViperScaleCanvases(variant = 'chrome') {
+      const colorCanvas = document.createElement('canvas');
+      const bumpCanvas = document.createElement('canvas');
+      const roughCanvas = document.createElement('canvas');
+      colorCanvas.width = bumpCanvas.width = roughCanvas.width = 512;
+      colorCanvas.height = bumpCanvas.height = roughCanvas.height = 512;
+
+      const cCtx = colorCanvas.getContext('2d');
+      const bCtx = bumpCanvas.getContext('2d');
+      const rCtx = roughCanvas.getContext('2d');
+
+      const isSteel = variant === 'steel';
+      cCtx.fillStyle = isSteel ? '#121218' : '#3a3a45';
+      cCtx.fillRect(0, 0, 512, 512);
+      bCtx.fillStyle = '#0f0f0f';
+      bCtx.fillRect(0, 0, 512, 512);
+      rCtx.fillStyle = '#707070';
+      rCtx.fillRect(0, 0, 512, 512);
+
+      const rows = 16;
+      const cols = 12;
+      const dx = 512 / rows;
+      const dy = 512 / cols;
+
+      for (let r = -1; r <= rows; r++) {
+        for (let col = -1; col <= cols; col++) {
+          const cx = r * dx + (col % 2 === 0 ? 0 : dx * 0.5);
+          const cy = col * dy;
+
+          const drawScale = (ctx, pad) => {
+            ctx.beginPath();
+            ctx.moveTo(cx + dx * (0.58 - pad), cy);
+            ctx.lineTo(cx, cy + dy * (0.54 - pad));
+            ctx.lineTo(cx - dx * (0.50 - pad), cy);
+            ctx.lineTo(cx, cy - dy * (0.54 - pad));
+            ctx.closePath();
+          };
+
+          const vNorm = ((cy % 512) + 512) % 512 / 512;
+          const isBelly = vNorm > 0.37 && vNorm < 0.63;
+          const chevron = ((r + Math.abs(Math.floor(col - cols * 0.5))) % 4 === 0);
+
+          const gCol = cCtx.createLinearGradient(cx - dx * 0.42, cy, cx + dx * 0.42, cy);
+          if (isBelly) {
+            gCol.addColorStop(0, isSteel ? '#5c5c6c' : '#d8d8e6');
+            gCol.addColorStop(1, isSteel ? '#8e8ea2' : '#ffffff');
+          } else {
+            gCol.addColorStop(0, isSteel ? '#1c1c24' : (chevron ? '#5d5d6d' : '#a8a8ba'));
+            gCol.addColorStop(1, isSteel ? (chevron ? '#444454' : '#76768a') : '#ffffff');
+          }
+          cCtx.fillStyle = gCol;
+          drawScale(cCtx, 0.05);
+          cCtx.fill();
+
+          const gBump = bCtx.createLinearGradient(cx - dx * 0.42, cy, cx + dx * 0.42, cy);
+          gBump.addColorStop(0, '#444444');
+          gBump.addColorStop(0.65, '#dcdcdc');
+          gBump.addColorStop(1, '#ffffff');
+          bCtx.fillStyle = gBump;
+          drawScale(bCtx, 0.07);
+          bCtx.fill();
+
+          rCtx.fillStyle = isSteel ? '#282828' : '#181818';
+          drawScale(rCtx, 0.10);
+          rCtx.fill();
+        }
+      }
+
+      return { colorCanvas, bumpCanvas, roughCanvas };
+    }
+
+    function buildGlowSpriteCanvas() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.3, 'rgba(255,255,255,0.65)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      return c;
+    }
+
+    const sharedEnvCanvas = buildStudioEnvCanvas();
+    const sharedGlowCanvas = buildGlowSpriteCanvas();
+    const scaleCanvasesChrome = buildViperScaleCanvases('chrome');
+    const scaleCanvasesSteel = buildViperScaleCanvases('steel');
+
+    const eyeMaterialRegistry = [];
+    const eyeSpriteMaterialRegistry = [];
+    const accentLightRegistry = [];
+    const accentFxMaterialRegistry = [];
+
+    function createSnakeMaterialsForContext(variant = 'chrome') {
+      const src = variant === 'steel' ? scaleCanvasesSteel : scaleCanvasesChrome;
+      const colorTex = new THREE.CanvasTexture(src.colorCanvas);
+      const bumpTex = new THREE.CanvasTexture(src.bumpCanvas);
+      const roughTex = new THREE.CanvasTexture(src.roughCanvas);
+
+      [colorTex, bumpTex, roughTex].forEach(t => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(16, 2);
+        t.needsUpdate = true;
+      });
+      colorTex.encoding = THREE.sRGBEncoding;
+
+      return new THREE.MeshStandardMaterial({
+        color: variant === 'steel' ? 0xc2c2d4 : 0xffffff,
+        map: colorTex,
+        bumpMap: bumpTex,
+        bumpScale: 0.036,
+        roughnessMap: roughTex,
+        metalness: 0.96,
+        roughness: 0.14,
+        envMapIntensity: 1.95
+      });
+    }
+
+    function createChromeMaterial(variant = 'chrome') {
+      if (variant === 'steel') {
+        return new THREE.MeshStandardMaterial({
+          color: 0x3b3b48,
+          metalness: 0.95,
+          roughness: 0.15,
+          envMapIntensity: 1.9
+        });
+      }
+      return new THREE.MeshStandardMaterial({
+        color: 0xf4f4fa,
+        metalness: 0.97,
+        roughness: 0.10,
+        envMapIntensity: 2.0
+      });
+    }
+
+    function createEyeMaterial() {
+      const eyeHex = getThemeEyeHex(currentSiteTheme);
+      const mat = new THREE.MeshStandardMaterial({
+        color: eyeHex,
+        emissive: eyeHex,
+        emissiveIntensity: 3.2,
+        roughness: 0.06,
+        metalness: 0.1
+      });
+      eyeMaterialRegistry.push(mat);
+      return mat;
+    }
+
+    function createEyeGlowSprite() {
+      const tex = new THREE.CanvasTexture(sharedGlowCanvas);
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        color: getThemeEyeHex(currentSiteTheme),
+        transparent: true,
+        opacity: 0.82,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      eyeSpriteMaterialRegistry.push(mat);
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(0.45, 0.45, 1);
+      return sp;
+    }
+
+    update3DTheme = (theme) => {
+      const hex = getThemeEyeHex(theme);
+      for (const mat of eyeMaterialRegistry) {
+        mat.color.setHex(hex);
+        mat.emissive.setHex(hex);
+      }
+      for (const spMat of eyeSpriteMaterialRegistry) {
+        spMat.color.setHex(hex);
+      }
+      for (const light of accentLightRegistry) {
+        light.color.setHex(hex);
+      }
+      for (const fxMat of accentFxMaterialRegistry) {
+        fxMat.color.setHex(hex);
+        if (fxMat.emissive) fxMat.emissive.setHex(hex);
+      }
+    };
+
+    function buildViperBodyGeometry(curve, opts = {}) {
+      const tubularSegments = opts.tubularSegments || 132;
+      const radialSegments = opts.radialSegments || 22;
+      const maxRadius = opts.maxRadius || 0.11;
+      const hoodFactor = opts.hoodFactor !== undefined ? opts.hoodFactor : 0.42;
+      const initialDorsal = (opts.initialDorsal || new THREE.Vector3(0, 1, 0)).clone().normalize();
+
+      const points = [];
+      const tangents = [];
+      const normals = [];
+      const binormals = [];
+
+      for (let i = 0; i <= tubularSegments; i++) {
+        const u = i / tubularSegments;
+        points.push(curve.getPointAt(u));
+        tangents.push(curve.getTangentAt(u).normalize());
+      }
+
+      let n0 = initialDorsal.clone().addScaledVector(tangents[0], -initialDorsal.dot(tangents[0]));
+      if (n0.lengthSq() < 1e-6) {
+        const fallback = Math.abs(tangents[0].y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+        n0 = fallback.addScaledVector(tangents[0], -fallback.dot(tangents[0]));
+      }
+      n0.normalize();
+      normals.push(n0);
+      binormals.push(new THREE.Vector3().crossVectors(tangents[0], n0).normalize());
+
+      const qStep = new THREE.Quaternion();
+      for (let i = 1; i <= tubularSegments; i++) {
+        qStep.setFromUnitVectors(tangents[i - 1], tangents[i]);
+        const n = normals[i - 1].clone().applyQuaternion(qStep);
+        n.addScaledVector(tangents[i], -n.dot(tangents[i])).normalize();
+        const b = new THREE.Vector3().crossVectors(tangents[i], n).normalize();
+        normals.push(n);
+        binormals.push(b);
+      }
+
+      const cols = radialSegments + 1;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i <= tubularSegments; i++) {
+        const u = i / tubularSegments;
+        const p = points[i];
+        const N = normals[i];
+        const B = binormals[i];
+
+        const neckPinch = 0.68 + 0.32 * Math.sin(Math.min(u / 0.10, 1) * Math.PI * 0.5);
+        const hoodPulse = Math.exp(-Math.pow((u - 0.11) / 0.075, 2));
+        const hoodFlare = 1.0 + hoodFactor * 0.38 * hoodPulse;
+        const tailT = Math.max(0, (u - 0.22) / 0.78);
+        const taper = Math.pow(Math.max(0.008, 1 - tailT), 0.95);
+        const baseR = i === tubularSegments ? 0.002 * maxRadius : maxRadius * neckPinch * hoodFlare * taper;
+        const hoodLateral = 1.08 + hoodFactor * hoodPulse;
+
+        for (let j = 0; j <= radialSegments; j++) {
+          const v = j / radialSegments;
+          const theta = v * Math.PI * 2;
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+
+          const ridge = cosT > 0.25 ? Math.pow(cosT, 6) * 0.22 * (1 - 0.55 * u) : 0;
+          const rN = baseR * ((cosT < 0 ? 0.78 : 0.95) + ridge) * cosT;
+          const rB = baseR * hoodLateral * sinT;
+
+          positions.push(
+            p.x + N.x * rN + B.x * rB,
+            p.y + N.y * rN + B.y * rB,
+            p.z + N.z * rN + B.z * rB
+          );
+          uvs.push(u, v);
+        }
+      }
+
+      for (let i = 0; i < tubularSegments; i++) {
+        for (let j = 0; j < radialSegments; j++) {
+          const a = i * cols + j;
+          const b = (i + 1) * cols + j;
+          const c = (i + 1) * cols + (j + 1);
+          const d = i * cols + (j + 1);
+          indices.push(a, d, b);
+          indices.push(d, c, b);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const nAttr = geo.attributes.normal;
+      for (let i = 0; i <= tubularSegments; i++) {
+        const idx0 = (i * cols) * 3;
+        const idxLast = (i * cols + radialSegments) * 3;
+        const nx = nAttr.array[idx0] + nAttr.array[idxLast];
+        const ny = nAttr.array[idx0 + 1] + nAttr.array[idxLast + 1];
+        const nz = nAttr.array[idx0 + 2] + nAttr.array[idxLast + 2];
+        const len = Math.hypot(nx, ny, nz) || 1;
+        nAttr.array[idx0] = nAttr.array[idxLast] = nx / len;
+        nAttr.array[idx0 + 1] = nAttr.array[idxLast + 1] = ny / len;
+        nAttr.array[idx0 + 2] = nAttr.array[idxLast + 2] = nz / len;
+      }
+      nAttr.needsUpdate = true;
+
+      return {
+        geometry: geo,
+        neckFrame: {
+          pos: points[0],
+          tangent: tangents[0],
+          normal: normals[0],
+          binormal: binormals[0]
+        }
+      };
+    }
+
+    function buildUpperSkullGeometry() {
+      const steps = 20;
+      const rad = 20;
+      const cols = rad + 1;
+      const positions = [];
+      const indices = [];
+
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const z = -0.15 + t * 1.28;
+
+        let halfW;
+        if (t < 0.28) {
+          halfW = 0.28 + 0.42 * Math.sin((t / 0.28) * Math.PI * 0.5);
+        } else {
+          const st = (t - 0.28) / 0.72;
+          halfW = 0.70 * (1 - Math.pow(st, 1.32)) + 0.08 * (1 - st);
+        }
+        if (t > 0.94) halfW *= Math.max(0.06, (1 - t) / 0.06);
+
+        const archH = t < 0.34
+          ? 0.26 + 0.16 * (t / 0.34)
+          : 0.42 * (1 - Math.pow((t - 0.34) / 0.66, 1.15)) + 0.06;
+
+        for (let j = 0; j <= rad; j++) {
+          const theta = (j / rad) * Math.PI * 2;
+          const sinT = Math.sin(theta);
+          const cosT = Math.cos(theta);
+
+          let x = sinT * halfW;
+          let y;
+
+          if (cosT >= -0.12) {
+            y = Math.max(0, cosT) * archH;
+            const browMask = Math.exp(-Math.pow((t - 0.50) / 0.16, 2));
+            const sideMask = Math.exp(-Math.pow((Math.abs(sinT) - 0.66) / 0.22, 2));
+            y += browMask * sideMask * 0.17;
+            if (t > 0.38 && Math.abs(sinT) < 0.32) {
+              y -= 0.035 * (1 - Math.abs(sinT) / 0.32);
+            }
+          } else {
+            y = 0.02 + (cosT + 0.12) * 0.05;
+            x *= 0.86;
+          }
+
+          if (i === 0 || i === steps) {
+            const capScale = i === 0 ? 0.50 : 0.04;
+            x *= capScale;
+            y *= capScale;
+          }
+          positions.push(x, y, z);
+        }
+      }
+
+      for (let i = 0; i < steps; i++) {
+        for (let j = 0; j < rad; j++) {
+          const a = i * cols + j;
+          const b = (i + 1) * cols + j;
+          const c = (i + 1) * cols + (j + 1);
+          const d = i * cols + (j + 1);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildLowerJawGeometry() {
+      const steps = 14;
+      const rad = 14;
+      const cols = rad + 1;
+      const positions = [];
+      const indices = [];
+
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const z = t * 0.98;
+        const halfW = t < 0.25
+          ? 0.34 + 0.14 * (t / 0.25)
+          : 0.48 * (1 - Math.pow((t - 0.25) / 0.75, 1.35)) + 0.05;
+        const depth = 0.15 * (1 - 0.55 * t);
+
+        for (let j = 0; j <= rad; j++) {
+          const theta = (j / rad) * Math.PI * 2;
+          const sinT = Math.sin(theta);
+          const cosT = Math.cos(theta);
+
+          let x = sinT * (i === steps ? 0.04 : halfW);
+          let y = cosT < 0 ? cosT * depth : cosT * 0.03;
+          if (i === 0) { x *= 0.62; y *= 0.62; }
+          positions.push(x, y, z);
+        }
+      }
+
+      for (let i = 0; i < steps; i++) {
+        for (let j = 0; j < rad; j++) {
+          const a = i * cols + j;
+          const b = (i + 1) * cols + j;
+          const c = (i + 1) * cols + (j + 1);
+          const d = i * cols + (j + 1);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const sharedUpperSkullGeo = buildUpperSkullGeometry();
+    const sharedLowerJawGeo = buildLowerJawGeometry();
+    const sharedFangMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      metalness: 0.45,
+      roughness: 0.08,
+      emissive: 0x3f3f46
+    });
+    const sharedTongueMat = new THREE.MeshStandardMaterial({
+      color: 0xf43f5e,
+      emissive: 0xe11d48,
+      emissiveIntensity: 1.45,
+      roughness: 0.18,
+      metalness: 0.2
+    });
+    const sharedPupilMat = new THREE.MeshBasicMaterial({ color: 0x030305 });
+
+    function buildViperHeadGroup(bodyMat, headScale = 0.36) {
+      const headRoot = new THREE.Group();
+      const scaled = new THREE.Group();
+      scaled.scale.setScalar(headScale);
+      headRoot.add(scaled);
+
+      const upperSkull = new THREE.Mesh(sharedUpperSkullGeo, bodyMat);
+      scaled.add(upperSkull);
+
+      [-1, 1].forEach(side => {
+        const browMain = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.56, 6), bodyMat);
+        browMain.position.set(side * 0.37, 0.30, 0.38);
+        browMain.rotation.set(-Math.PI * 0.35, side * 0.26, side * -0.46);
+        browMain.scale.set(0.62, 1, 0.95);
+        scaled.add(browMain);
+
+        const browSub = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 5), bodyMat);
+        browSub.position.set(side * 0.44, 0.24, 0.22);
+        browSub.rotation.set(-Math.PI * 0.38, side * 0.34, side * -0.58);
+        scaled.add(browSub);
+      });
+
+      const eyeMat = createEyeMaterial();
+      const eyeGeo = new THREE.SphereGeometry(0.11, 14, 12);
+      const pupilGeo = new THREE.BoxGeometry(0.025, 0.14, 0.044);
+
+      [-1, 1].forEach(side => {
+        const eyeGroup = new THREE.Group();
+        eyeGroup.position.set(side * 0.36, 0.16, 0.59);
+        eyeGroup.rotation.set(-0.12, side * 0.34, side * -0.18);
+
+        const eyeMesh = new THREE.Mesh(eyeGeo, eyeMat);
+        eyeMesh.scale.set(0.78, 0.65, 1.45);
+        eyeGroup.add(eyeMesh);
+
+        const pupil = new THREE.Mesh(pupilGeo, sharedPupilMat);
+        pupil.position.set(side * 0.072, 0, 0.026);
+        eyeGroup.add(pupil);
+
+        const glowSprite = createEyeGlowSprite();
+        glowSprite.position.set(side * 0.09, 0, 0.04);
+        eyeGroup.add(glowSprite);
+
+        scaled.add(eyeGroup);
+      });
+
+      const fangGeo = new THREE.ConeGeometry(0.044, 0.32, 10);
+      [-1, 1].forEach(side => {
+        const fang = new THREE.Mesh(fangGeo, sharedFangMat);
+        fang.position.set(side * 0.145, -0.12, 0.80);
+        fang.rotation.set(Math.PI + 0.22, 0, side * -0.08);
+        scaled.add(fang);
+      });
+
+      const jawPivot = new THREE.Group();
+      jawPivot.position.set(0, -0.04, 0.04);
+      jawPivot.rotation.x = 0.44;
+      const lowerJaw = new THREE.Mesh(sharedLowerJawGeo, bodyMat);
+      jawPivot.add(lowerJaw);
+
+      const lowerToothGeo = new THREE.ConeGeometry(0.025, 0.14, 8);
+      [-1, 1].forEach(side => {
+        const lt = new THREE.Mesh(lowerToothGeo, sharedFangMat);
+        lt.position.set(side * 0.10, 0.05, 0.78);
+        lt.rotation.x = -0.15;
+        jawPivot.add(lt);
+      });
+      scaled.add(jawPivot);
+
+      const tonguePivot = new THREE.Group();
+      tonguePivot.position.set(0, -0.04, 0.48);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.76, 6), sharedTongueMat);
+      stem.rotation.x = Math.PI * 0.5;
+      stem.position.z = 0.38;
+      tonguePivot.add(stem);
+
+      [-1, 1].forEach(side => {
+        const fork = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.26, 6), sharedTongueMat);
+        fork.rotation.x = Math.PI * 0.5;
+        fork.rotation.z = side * -0.48;
+        fork.position.set(side * 0.052, 0, 0.82);
+        tonguePivot.add(fork);
+      });
+      scaled.add(tonguePivot);
+
+      return { headRoot, jawPivot, tonguePivot, eyeMat };
+    }
+
+    function createViperFromCurve(curve, opts = {}) {
+      const skinMat = createSnakeMaterialsForContext(opts.variant || 'chrome');
+      const { geometry, neckFrame } = buildViperBodyGeometry(curve, opts);
+      const bodyMesh = new THREE.Mesh(geometry, skinMat);
+
+      const headScale = opts.headScale || 0.36;
+      const headRig = buildViperHeadGroup(skinMat, headScale);
+
+      const forward = neckFrame.tangent.clone().negate();
+      const basis = new THREE.Matrix4().makeBasis(neckFrame.binormal, neckFrame.normal, forward);
+      headRig.headRoot.quaternion.setFromRotationMatrix(basis);
+      headRig.headRoot.position.copy(neckFrame.pos);
+
+      const viperGroup = new THREE.Group();
+      viperGroup.add(bodyMesh);
+      viperGroup.add(headRig.headRoot);
+
+      return {
+        group: viperGroup,
+        headRoot: headRig.headRoot,
+        baseHeadQuat: headRig.headRoot.quaternion.clone(),
+        jawPivot: headRig.jawPivot,
+        tonguePivot: headRig.tonguePivot,
+        eyeMat: headRig.eyeMat,
+        phase: opts.phase || 0
+      };
+    }
+
+    function animateViperFace(viper, elapsed, surge = 0) {
+      const p = elapsed + viper.phase;
+      viper.jawPivot.rotation.x = 0.40 + Math.sin(p * 2.2) * 0.07 + surge * 0.24;
+
+      const cycle = (p * 0.58) % 1;
+      const active = cycle < 0.40 ? Math.sin((cycle / 0.40) * Math.PI) : 0;
+      const ext = Math.max(active, surge * 0.92);
+      viper.tonguePivot.scale.z = 0.35 + ext * 1.15;
+      viper.tonguePivot.rotation.x = ext > 0.15 ? Math.sin(p * 28) * 0.15 : 0;
+      viper.tonguePivot.rotation.y = ext > 0.15 ? Math.cos(p * 18) * 0.10 : 0;
+
+      viper.eyeMat.emissiveIntensity = 3.0 + Math.sin(p * 3.2) * 0.5 + surge * 3.6;
+    }
+
+    function setupManagedRenderer(canvas, fov, near, far) {
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.32;
+
+      const scene = new THREE.Scene();
+
+      try {
+        const rawEnvTex = new THREE.CanvasTexture(sharedEnvCanvas);
+        rawEnvTex.mapping = THREE.EquirectangularReflectionMapping;
+        rawEnvTex.encoding = THREE.sRGBEncoding;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envRT = pmrem.fromEquirectangular(rawEnvTex);
+        scene.environment = envRT.texture;
+        rawEnvTex.dispose();
+        pmrem.dispose();
+      } catch {
+        const fallbackTex = new THREE.CanvasTexture(sharedEnvCanvas);
+        fallbackTex.mapping = THREE.EquirectangularReflectionMapping;
+        fallbackTex.encoding = THREE.sRGBEncoding;
+        scene.environment = fallbackTex;
+      }
+
+      const camera = new THREE.PerspectiveCamera(fov, 1, near, far);
+
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x0e0e16, 0.85);
+      scene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.35);
+      keyLight.position.set(4, 7, 7);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(getThemeEyeHex(currentSiteTheme), 1.9);
+      rimLight.position.set(-5, 2, -3);
+      scene.add(rimLight);
+      accentLightRegistry.push(rimLight);
+
+      const frontFill = new THREE.DirectionalLight(0xe2e8f0, 1.15);
+      frontFill.position.set(-3, -2, 7);
+      scene.add(frontFill);
+
+      return { renderer, scene, camera, rimLight };
+    }
+
+    function create3DEmbersField(count, spreadX, spreadY, spreadZ) {
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const speeds = new Float32Array(count);
+      const themeCol = new THREE.Color(getThemeEyeHex(currentSiteTheme));
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * spreadX;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * spreadY;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * spreadZ;
+        speeds[i] = 0.28 + Math.random() * 0.65;
+
+        const c = i % 2 === 0 ? themeCol : new THREE.Color(0xffffff);
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.09,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const points = new THREE.Points(geo, mat);
+      return { points, geo, speeds, spreadY };
+    }
+
+    function registerVisibilityLoop(targetEl, onResize, onTick) {
+      let rafId = null;
+      let isVisible = false;
+      let lastTime = performance.now();
+      let elapsed = 0;
+
+      const syncSize = () => onResize();
+
+      const loop = (now) => {
+        if (!isVisible || document.hidden) {
+          rafId = null;
+          return;
+        }
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        elapsed += dt;
+        onTick(elapsed, dt);
+        rafId = requestAnimationFrame(loop);
+      };
+
+      const startIfReady = () => {
+        if (isVisible && !document.hidden && !rafId) {
+          lastTime = performance.now();
+          syncSize();
+          rafId = requestAnimationFrame(loop);
+        }
+      };
+
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            isVisible = entry.isIntersecting;
+            if (isVisible) startIfReady();
+          }
+        }, { threshold: 0.02 });
+        io.observe(targetEl);
+      } else {
+        isVisible = true;
+        startIfReady();
+      }
+
+      if ('ResizeObserver' in window) {
+        const ro = new ResizeObserver(() => syncSize());
+        ro.observe(targetEl);
+      } else {
+        window.addEventListener('resize', syncSize);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) startIfReady();
+      });
+    }
+
+    // 1. HERO: ДВЕ ЗМЕИ ВОКРУГ 3D-КОЛЬЦА И RR
+    try {
+      const heroCanvas = byId('heroSnakesCanvas');
+      if (heroCanvas) {
+        const { renderer, scene, camera } = setupManagedRenderer(heroCanvas, 38, 0.1, 40);
+        camera.position.set(0, 0, 10.8);
+
+        const heroRig = new THREE.Group();
+        scene.add(heroRig);
+
+        const ringMat = createChromeMaterial('steel');
+        const trimMat = createChromeMaterial('chrome');
+        const mainRing = new THREE.Mesh(new THREE.TorusGeometry(2.38, 0.05, 16, 112), ringMat);
+        const innerRing = new THREE.Mesh(new THREE.TorusGeometry(2.24, 0.02, 10, 112), trimMat);
+        heroRig.add(mainRing, innerRing);
+
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2;
+          const spike = new THREE.Mesh(new THREE.OctahedronGeometry(k % 2 === 0 ? 0.13 : 0.08, 0), trimMat);
+          spike.position.set(Math.cos(ang) * 2.38, Math.sin(ang) * 2.38, 0);
+          spike.scale.set(0.65, 1.45, 0.65);
+          spike.rotation.z = ang - Math.PI * 0.5;
+          heroRig.add(spike);
+        }
+
+        const surgeLight = new THREE.PointLight(getThemeEyeHex(currentSiteTheme), 0, 14);
+        surgeLight.position.set(0, 0, 2.6);
+        heroRig.add(surgeLight);
+        accentLightRegistry.push(surgeLight);
+
+        const heroEmbers = create3DEmbersField(52, 6.6, 6.6, 3.2);
+        scene.add(heroEmbers.points);
+
+        function makeHeroSnakeCurve(angleOffset) {
+          const pts = [];
+          const steps = 48;
+          const startA = 0.68 + angleOffset;
+          const arc = Math.PI * 1.58;
+
+          for (let i = 0; i <= steps; i++) {
+            const u = i / steps;
+            const a = startA + u * arc;
+            const rWave = Math.sin(u * Math.PI * 2.6) * 0.34;
+            const zWave = Math.cos(u * Math.PI * 2.6) * 0.38;
+            const frontLift = Math.exp(-u * 12) * 0.96;
+            const inwardNeck = Math.exp(-u * 10) * 0.28;
+            const r = 2.40 + rWave - inwardNeck;
+            const z = zWave + frontLift;
+            pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, z));
+          }
+          return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+        }
+
+        const heroSnakeA = createViperFromCurve(makeHeroSnakeCurve(0), {
+          variant: 'chrome',
+          maxRadius: 0.115,
+          headScale: 0.39,
+          hoodFactor: 0.45,
+          tubularSegments: 132,
+          initialDorsal: new THREE.Vector3(0, 0, 1),
+          phase: 0
+        });
+        const heroSnakeB = createViperFromCurve(makeHeroSnakeCurve(Math.PI), {
+          variant: 'steel',
+          maxRadius: 0.115,
+          headScale: 0.39,
+          hoodFactor: 0.45,
+          tubularSegments: 132,
+          initialDorsal: new THREE.Vector3(0, 0, 1),
+          phase: 1.7
+        });
+
+        heroRig.add(heroSnakeA.group, heroSnakeB.group);
+
+        let surgeEnergy = 0;
+        let spinImpulse = 0;
+        triggerHero3DSurge = () => {
+          surgeEnergy = 1.0;
+          spinImpulse += Math.PI * 1.25;
+        };
+
+        let smoothRotX = 0;
+        let smoothRotY = 0;
+        const tmpQuat = new THREE.Quaternion();
+        const tmpEuler = new THREE.Euler();
+
+        registerVisibilityLoop(
+          heroCanvas,
+          () => {
+            const w = Math.max(1, heroCanvas.clientWidth);
+            const h = Math.max(1, heroCanvas.clientHeight);
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+          },
+          (elapsed, dt) => {
+            surgeEnergy = Math.max(0, surgeEnergy - dt * 1.15);
+            spinImpulse *= Math.exp(-dt * 3.8);
+
+            const targetX = heroMouseNormY * 0.24;
+            const targetY = heroMouseNormX * 0.30;
+            smoothRotX += (targetX - smoothRotX) * Math.min(1, dt * 6);
+            smoothRotY += (targetY - smoothRotY) * Math.min(1, dt * 6);
+
+            heroRig.rotation.x = smoothRotX + Math.sin(elapsed * 0.9) * 0.04;
+            heroRig.rotation.y = smoothRotY + Math.cos(elapsed * 0.7) * 0.05;
+            heroRig.rotation.z = elapsed * 0.16 + spinImpulse;
+            heroRig.position.y = Math.sin(elapsed * 1.35) * 0.08;
+
+            surgeLight.intensity = surgeEnergy * 5.6;
+
+            const ePos = heroEmbers.geo.attributes.position;
+            for (let i = 0; i < heroEmbers.speeds.length; i++) {
+              let y = ePos.getY(i) + dt * heroEmbers.speeds[i] * (1 + surgeEnergy * 3);
+              if (y > heroEmbers.spreadY * 0.5) y = -heroEmbers.spreadY * 0.5;
+              ePos.setY(i, y);
+            }
+            ePos.needsUpdate = true;
+            heroEmbers.points.rotation.y = elapsed * 0.15;
+
+            [heroSnakeA, heroSnakeB].forEach((s) => {
+              tmpEuler.set(heroMouseNormY * 0.20, heroMouseNormX * 0.24, 0);
+              tmpQuat.setFromEuler(tmpEuler);
+              s.headRoot.quaternion.copy(s.baseHeadQuat).multiply(tmpQuat);
+              animateViperFace(s, elapsed, surgeEnergy);
+            });
+
+            renderer.render(scene, camera);
+          }
+        );
+      }
+    } catch (err) {
+      console.warn('[Viper3D Hero]', err);
+    }
+
+    // 2. MAIN STAGE: ДВЕ СВЁРНУТЫЕ В КОЛЬЦА 3D-ГАДЮКИ НА ПЬЕДЕСТАЛАХ + RR FX
+    try {
+      const stageBanner = byId('stageBanner');
+      const stageCanvas = byId('stageSnakesCanvas');
+      if (stageBanner && stageCanvas) {
+        const { renderer, scene, camera } = setupManagedRenderer(stageCanvas, 34, 0.1, 40);
+        camera.position.set(0, 0.02, 6.4);
+
+        const stageCenterSigil = new THREE.Group();
+        stageCenterSigil.position.set(0, 0, -1.9);
+        scene.add(stageCenterSigil);
+
+        const sigilRingMat = new THREE.MeshBasicMaterial({
+          color: getThemeEyeHex(currentSiteTheme),
+          transparent: true,
+          opacity: 0.32,
+          blending: THREE.AdditiveBlending
+        });
+        accentFxMaterialRegistry.push(sigilRingMat);
+
+        const outerSigilRing = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.016, 8, 64), sigilRingMat);
+        const innerSigilDiamond = new THREE.Mesh(new THREE.RingGeometry(0.78, 0.81, 4), new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.20,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending
+        }));
+        stageCenterSigil.add(outerSigilRing, innerSigilDiamond);
+
+        const beamMat = new THREE.MeshBasicMaterial({
+          color: getThemeEyeHex(currentSiteTheme),
+          transparent: true,
+          opacity: 0.095,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        accentFxMaterialRegistry.push(beamMat);
+
+        const beamGeo = new THREE.ConeGeometry(1.5, 5.6, 16, 1, true);
+        beamGeo.translate(0, -2.8, 0);
+        const beamLeft = new THREE.Mesh(beamGeo, beamMat);
+        beamLeft.position.set(-2.4, 2.7, -1.4);
+        const beamRight = new THREE.Mesh(beamGeo, beamMat);
+        beamRight.position.set(2.4, 2.7, -1.4);
+        scene.add(beamLeft, beamRight);
+
+        const stageEmbers = create3DEmbersField(78, 12.0, 3.4, 2.6);
+        scene.add(stageEmbers.points);
+
+        const leftHolder = new THREE.Group();
+        const rightHolder = new THREE.Group();
+        scene.add(leftHolder, rightHolder);
+
+        function makeCoiledStageViperCurve(side) {
+          const pts = [
+            new THREE.Vector3(side * -0.34,  0.54,  0.58),
+            new THREE.Vector3(side * -0.14,  0.52,  0.24),
+            new THREE.Vector3(side *  0.14,  0.26, -0.06),
+            new THREE.Vector3(side *  0.04, -0.12,  0.10),
+            new THREE.Vector3(side * -0.26, -0.44,  0.34),
+            new THREE.Vector3(side *  0.05, -0.58,  0.46),
+            new THREE.Vector3(side *  0.42, -0.66,  0.10),
+            new THREE.Vector3(side *  0.12, -0.72, -0.38),
+            new THREE.Vector3(side * -0.40, -0.78, -0.22),
+            new THREE.Vector3(side * -0.36, -0.82,  0.34),
+            new THREE.Vector3(side *  0.22, -0.84,  0.46),
+            new THREE.Vector3(side *  0.52, -0.85,  0.06)
+          ];
+          return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.52);
+        }
+
+        function addStagePlinth(holder) {
+          const plinthMat = createChromeMaterial('steel');
+          const glowRingMat = createEyeMaterial();
+          const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.65, 0.06, 36), plinthMat);
+          disk.position.set(0, -0.90, 0.04);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.60, 0.015, 8, 48), glowRingMat);
+          rim.rotation.x = Math.PI * 0.5;
+          rim.position.set(0, -0.87, 0.04);
+          holder.add(disk, rim);
+        }
+
+        const leftGuard = createViperFromCurve(makeCoiledStageViperCurve(-1), {
+          variant: 'chrome',
+          maxRadius: 0.115,
+          headScale: 0.36,
+          hoodFactor: 0.55,
+          tubularSegments: 136,
+          initialDorsal: new THREE.Vector3(0, 0.4, 1),
+          phase: 0
+        });
+
+        const rightGuard = createViperFromCurve(makeCoiledStageViperCurve(1), {
+          variant: 'chrome',
+          maxRadius: 0.115,
+          headScale: 0.36,
+          hoodFactor: 0.55,
+          tubularSegments: 136,
+          initialDorsal: new THREE.Vector3(0, 0.4, 1),
+          phase: 1.55
+        });
+
+        addStagePlinth(leftHolder);
+        addStagePlinth(rightHolder);
+        leftHolder.add(leftGuard.group);
+        rightHolder.add(rightGuard.group);
+
+        const updateStageAnchors = () => {
+          const w = Math.max(1, stageCanvas.clientWidth);
+          const h = Math.max(1, stageCanvas.clientHeight);
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+
+          const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camera.position.z;
+          const halfW = halfH * camera.aspect;
+          const compact = w < 640;
+          const sc = compact ? 0.68 : (w < 960 ? 0.88 : 1.05);
+          const anchorX = Math.max(1.30, halfW * (compact ? 0.77 : 0.72));
+
+          leftHolder.position.set(-anchorX, 0.04, 0.15);
+          leftHolder.scale.setScalar(sc);
+          leftHolder.rotation.y = 0.22;
+
+          rightHolder.position.set(anchorX, 0.04, 0.15);
+          rightHolder.scale.setScalar(sc);
+          rightHolder.rotation.y = -0.22;
+        };
+
+        registerVisibilityLoop(
+          stageBanner,
+          updateStageAnchors,
+          (elapsed, dt) => {
+            leftGuard.group.position.y = Math.sin(elapsed * 1.35) * 0.025;
+            leftGuard.group.rotation.z = Math.sin(elapsed * 0.9) * 0.025;
+
+            rightGuard.group.position.y = Math.sin(elapsed * 1.35 + 0.6) * 0.025;
+            rightGuard.group.rotation.z = -Math.sin(elapsed * 0.9 + 0.6) * 0.025;
+
+            animateViperFace(leftGuard, elapsed, 0);
+            animateViperFace(rightGuard, elapsed, 0);
+
+            outerSigilRing.rotation.z = elapsed * 0.35;
+            innerSigilDiamond.rotation.z = -elapsed * 0.28;
+            stageCenterSigil.scale.setScalar(1 + Math.sin(elapsed * 2.4) * 0.06);
+
+            beamLeft.rotation.z = 0.28 + Math.sin(elapsed * 1.1) * 0.22;
+            beamRight.rotation.z = -0.28 - Math.sin(elapsed * 1.1) * 0.22;
+
+            const sPos = stageEmbers.geo.attributes.position;
+            for (let i = 0; i < stageEmbers.speeds.length; i++) {
+              let y = sPos.getY(i) + dt * stageEmbers.speeds[i];
+              if (y > stageEmbers.spreadY * 0.5) y = -stageEmbers.spreadY * 0.5;
+              sPos.setY(i, y);
+            }
+            sPos.needsUpdate = true;
+
+            renderer.render(scene, camera);
+          }
+        );
+      }
+    } catch (err) {
+      console.warn('[Viper3D Stage]', err);
+    }
+
+    // 3. FOOTER: КОМПАКТНЫЙ СКРУЧЕННЫЙ 3D-УРОБОРОС НАД ЛОГОТИПОМ VIPERR
+    try {
+      const footerCanvas = byId('footerSnakeCanvas');
+      if (footerCanvas) {
+        const { renderer, scene, camera } = setupManagedRenderer(footerCanvas, 34, 0.1, 30);
+        camera.position.set(0, 1.35, 4.5);
+        camera.lookAt(0, 0, 0);
+
+        const ouroRig = new THREE.Group();
+        scene.add(ouroRig);
+
+        const pts = [];
+        const steps = 44;
+        const startA = 0.25;
+        const sweep = Math.PI * 1.78;
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const a = startA + u * sweep;
+          const r = 1.08 + Math.sin(u * Math.PI * 3) * 0.08;
+          const y = Math.sin(u * Math.PI * 2) * 0.16 + (u < 0.14 ? (0.14 - u) * 0.72 : 0);
+          pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+        }
+        const ouroCurve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+
+        const ouroSnake = createViperFromCurve(ouroCurve, {
+          variant: 'chrome',
+          maxRadius: 0.115,
+          headScale: 0.36,
+          hoodFactor: 0.35,
+          tubularSegments: 112,
+          initialDorsal: new THREE.Vector3(0, 1, 0),
+          phase: 0.8
+        });
+        ouroRig.add(ouroSnake.group);
+        ouroRig.rotation.x = 0.36;
+
+        registerVisibilityLoop(
+          footerCanvas,
+          () => {
+            const w = Math.max(1, footerCanvas.clientWidth);
+            const h = Math.max(1, footerCanvas.clientHeight);
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+          },
+          (elapsed) => {
+            ouroRig.rotation.y = elapsed * 0.45;
+            ouroRig.position.y = Math.sin(elapsed * 1.6) * 0.05;
+            animateViperFace(ouroSnake, elapsed, 0);
+            renderer.render(scene, camera);
+          }
+        );
+      }
+    } catch (err) {
+      console.warn('[Viper3D Footer]', err);
+    }
+  } catch (outerErr) {
+    console.warn('[Viper3D Init]', outerErr);
+  }
+})();
