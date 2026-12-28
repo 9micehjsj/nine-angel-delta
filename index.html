@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Oswald:wght@500;700&family=Silkscreen:wght@400;700&family=Syne:wght@700;800&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/style.css?v=6" />
 </head>
 <body>
   <div class="viperr-fx-overlay" aria-hidden="true"></div>
@@ -45,7 +45,7 @@
       <div class="preloader-title">Viperr</div>
       <div class="preloader-sub">KAI ANGEL &amp; 9MICE // DELTA MINECRAFT CONCERT</div>
       <div class="preloader-divider"><span>HEAVY METAL · LIVE SHOW · DELTA</span></div>
-      <button type="button" class="btn btn-accent" id="enterSiteBtn">ENTER THE VOID</button>
+      <button type="button" class="btn btn-accent preloader-enter-btn" id="enterSiteBtn" onclick="var p=document.getElementById('preloader');if(p){p.classList.add('hidden');}">ENTER THE VOID</button>
       <div class="preloader-telemetry-bot">
         <span>MC.DELTA-MINE.FUN</span>
         <span>VIPERR CULT // 2026</span>
@@ -582,6 +582,6 @@
 
   <div class="toast" id="toast">ГОТОВО</div>
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-  <script src="/app.js"></script>
+  <script src="/app.js?v=6"></script>
 </body>
 </html>
